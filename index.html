@@ -94,7 +94,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
  <label>მომხმარებელი<input id="lu" autocomplete="username"></label>
  <label>პაროლი<input id="lp" type="password" autocomplete="current-password"></label>
  <button class="btn" id="lbtn">შესვლა</button> <a class="btn alt" href="#">საიტი</a>
- <button class="btn wd hide" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
+ <button class="btn wd" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
  <div id="lmsg"></div>
  <div id="mode" class="meta" style="margin-top:12px"></div>
 </div>
@@ -344,9 +344,19 @@ $("#setup").onclick=async()=>{
  const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`,u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
  if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
  if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return m("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
- try{const c=await S.au.createUserWithEmailAndPassword(u+"@paos.app",p);const b=S.db.batch();
-  b.set(S.db.doc("cfg/owner"),{uid:c.user.uid});b.set(S.db.doc("admins/"+c.user.uid),{u});await b.commit();await window.chkAuth()}
- catch(e){m(e.code==="auth/email-already-in-use"?"ეს მომხმარებელი უკვე არსებობს. სცადე ჩვეულებრივი შესვლა (ღილაკი „შესვლა“) ან სხვა სახელი":AE(e))}
+ try{
+   const em=u+"@paos.app";let uid;
+   try{uid=(await S.au.createUserWithEmailAndPassword(em,p)).user.uid}
+   catch(e){
+    if(e.code==="auth/email-already-in-use"){
+     try{await S.au.signInWithEmailAndPassword(em,p)}
+     catch(e2){return m("ეს მომხმარებელი Firebase-ში უკვე არსებობს სხვა პაროლით. Firebase → Authentication → Users-ში წაშალე ეს მომხმარებელი და სცადე თავიდან, ან ჩაწერე პირველად გამოყენებული პაროლი.")}
+     uid=S.au.currentUser.uid;
+    }else throw e;
+   }
+   const b=S.db.batch();
+   b.set(S.db.doc("cfg/owner"),{uid});b.set(S.db.doc("admins/"+uid),{u});await b.commit();await window.chkAuth();
+  }catch(e){m(AE(e))}
 };
 function route(){
  const a=location.hash==="#admin";
