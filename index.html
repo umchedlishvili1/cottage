@@ -94,9 +94,10 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
  <label>მომხმარებელი<input id="lu" autocomplete="username"></label>
  <label>პაროლი<input id="lp" type="password" autocomplete="current-password"></label>
  <button class="btn" id="lbtn">შესვლა</button> <a class="btn alt" href="#">საიტი</a>
- <button class="btn wd hide" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
+ <button class="btn wd" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
  <div id="lmsg"></div>
  <div id="mode" class="meta" style="margin-top:12px"></div>
+ <div id="diag" class="meta" style="margin-top:8px;line-height:1.7"></div>
 </div>
 <div id="panel" class="hide">
  <div class="top"><h2 style="margin:0">🌲 ადმინ პანელი</h2><div><a class="btn alt sm" href="#">საიტი</a> <button class="btn red sm" id="lo">გასვლა</button></div></div>
@@ -106,16 +107,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 </div>
 </div></div>
 <div id="modal" class="hide" onclick="if(event.target===this)closeF()"></div>
-<script>
-/* ==== აქ ჩასვი შენი Firebase-ის მონაცემები (ბრჭყალები დატოვე) ==== */
-const FB = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  appId: "YOUR_APP_ID"
-};
-/* ================================================================== */
-</script>
+<script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -212,7 +204,8 @@ function vHome(){
  const rows=S.cots.map(c=>{const b=B.filter(x=>x.cot===c.id),e=E.filter(x=>x.cot===c.id);return`<tr><td>${esc(c.name)}</td><td>${b.length}</td><td>${sm(b,x=>days(x.in,x.out))}</td><td>${money(sm(b,x=>+x.total||0))}</td><td>${money(sm(e,x=>+x.amount||0))}</td></tr>`}).join("");
  const up=S.bk.filter(x=>x.status!=="cancelled"&&x.out>=today).sort((a,b)=>a.in.localeCompare(b.in)).slice(0,5);
  const tk=S.tk.filter(t=>!t.done).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")).slice(0,5);
- return`<div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
+ const NC=conflicts().filter(x=>x.to>=today).length;
+  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<button class="btn alt sm" style="margin-bottom:10px" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 დაკავებული პერიოდები</button><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
  <div class="stats"><div class="stat">შემოსავალი<b>${money(inc)}</b></div><div class="stat">მიღებული<b>${money(sm(B,x=>+x.paid||0))}</b></div><div class="stat">ხარჯები<b>${money(exp)}</b></div><div class="stat">მოგება<b>${money(inc-exp)}</b></div><div class="stat">ჯავშნები<b>${B.length}</b></div><div class="stat">ღამეები<b>${sm(B,x=>days(x.in,x.out))}</b></div></div>
  <div class="ov"><table style="min-width:420px"><tr><th>კოტეჯი</th><th>ჯავშ.</th><th>ღამე</th><th>შემოს.</th><th>ხარჯი</th></tr>${rows}</table></div>
  <h3 style="margin-top:22px">უახლოესი ჯავშნები</h3>${up.map(bCard).join("")||'<p class="meta">არაფერია</p>'}
@@ -294,16 +287,72 @@ async function addAd(){
  catch(e){m(e.code==="auth/email-already-in-use"?"ასეთი მომხმარებელი არსებობს":"ვერ დაემატა: "+(e.code||e.message),"err")}
 }
 const rmAd=uid=>confirm("წავშალო ადმინი?")&&S.db.doc("admins/"+uid).delete();
+/* ---------- დაკავებული პერიოდები და გადაფარვები ---------- */
+function conflicts(){
+ const r=[];
+ S.cots.forEach(c=>{
+  const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&x.out>x.in).sort((a,b)=>a.in.localeCompare(b.in));
+  for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
+   const a=l[i],b=l[j];if(b.in>=a.out)break;
+   r.push({c,a,b,from:b.in,to:a.out<b.out?a.out:b.out});
+  }
+ });
+ return r.sort((p,q)=>p.from.localeCompare(q.from));
+}
+const pLine=(x,bad)=>`<div class="it" style="border-left:5px solid ${bad?"var(--warn)":esc(cot(x.cot).color)}" onclick="fBk('${x.id}')"><div class="r"><b>${bad?"⚠️ ":""}${fd(x.in)} → ${fd(x.out)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div class="meta">${days(x.in,x.out)} ღამე · ${esc(x.name||"უსახელო")}${x.phone?" · 📞 "+esc(x.phone):""}</div></div>`;
+function overlaps(all){
+ const A=S.bk.filter(x=>active(x)&&x.in&&x.out&&x.out>x.in);
+ if(A.length<2)return[];
+ let a=A.reduce((m,x)=>x.in<m?x.in:m,A[0].in);const b=A.reduce((m,x)=>x.out>m?x.out:m,A[0].out);
+ if(!all&&a<today)a=today;
+ const res=[],n=Math.min(days(a,b),1500);let cur=null;
+ for(let i=0;i<n;i++){
+  const d=iso(U(a)+i*864e5),L=A.filter(x=>x.in<=d&&d<x.out),key=new Set(L.map(x=>x.cot)).size>=2?L.map(x=>x.id).sort().join():"",nx=iso(U(d)+864e5);
+  if(cur&&key&&cur.key===key)cur.to=nx;
+  else{if(cur)res.push(cur);cur=key?{key,from:d,to:nx,L}:null}
+ }
+ if(cur)res.push(cur);
+ return res;
+}
+function pairs(all){
+ const A=S.bk.filter(x=>active(x)&&x.in&&x.out&&x.out>x.in).sort((p,q)=>p.in.localeCompare(q.in)),r=[];
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){
+  const a=A[i],b=A[j];
+  if(b.in>=a.out)break;
+  if(a.cot===b.cot)continue;
+  const to=a.out<b.out?a.out:b.out;
+  if(!all&&to<today)continue;
+  r.push({a,b,from:b.in,to,full:a.in===b.in&&a.out===b.out});
+ }
+ return r.sort((p,q)=>p.from.localeCompare(q.from));
+}
+function tPr(){
+ const all=S.pf==="all",A=conflicts(),CF=all?A:A.filter(x=>x.to>=today),bad=new Set();
+ A.forEach(x=>{bad.add(x.a.id);bad.add(x.b.id)});
+ const head=`<div class="chips"><select onchange="S.pf=this.value;renderAdmin(1)"><option value="up"${all?"":" selected"}>მომავალი და მიმდინარე</option><option value="all"${all?" selected":""}>ყველა (წარსულიც)</option></select></div>`;
+ const cfH=CF.length
+  ?`<h3 class="over">⚠️ ერთი კოტეჯის ორმაგი დაჯავშნა (${CF.length})</h3>`+CF.map(x=>`<div class="box" style="border:2px solid var(--warn);margin-bottom:12px"><b>${esc(x.c.name)}</b><div class="over">გადაფარვა: ${fd(x.from)} → ${fd(x.to)} · ${days(x.from,x.to)} ღამე</div><div style="height:8px"></div>${pLine(x.a,1)}${pLine(x.b,1)}</div>`).join("")
+  :`<div class="msg ok">✅ ერთი კოტეჯი ორჯერ დაჯავშნილი არ არის</div>`;
+ const OV=overlaps(all);
+ const ovH=`<h3 style="margin-top:26px">🔁 გადაფარვა კოტეჯებს შორის</h3><p class="meta">თარიღები, როცა რამდენიმე კოტეჯი ერთდროულად არის დაკავებული.</p>`+(OV.length?OV.map(o=>`<div class="box" style="margin-bottom:12px"><b>${fd(o.from)} → ${fd(o.to)}</b> <span class="meta">· ${days(o.from,o.to)} ღამე · ${new Set(o.L.map(x=>x.cot)).size} კოტეჯი</span><div style="height:8px"></div>${o.L.map(x=>`<div style="margin:6px 0 2px"><b>${esc(cot(x.cot).icon||"")} ${esc(cot(x.cot).name)}</b></div>${pLine(x)}`).join("")}</div>`).join(""):`<div class="msg ok">ერთდროული დაკავება არ არის</div>`);
+ const PR=pairs(all);
+ const prH=`<h3 style="margin-top:26px">🔀 ჯავშნების თარიღების დამთხვევა</h3><p class="meta">სხვადასხვა კოტეჯის ჯავშნები, რომელთა თარიღები სრულად ან ნაწილობრივ ემთხვევა.</p>`+(PR.length?PR.map(o=>`<div class="box" style="margin-bottom:12px"><b>${esc(cot(o.a.cot).icon||"")} ${esc(cot(o.a.cot).name)} ↔ ${esc(cot(o.b.cot).icon||"")} ${esc(cot(o.b.cot).name)}</b><div class="meta" style="margin:4px 0 8px">საერთო თარიღები: <b>${fd(o.from)} → ${fd(o.to)}</b> · ${days(o.from,o.to)} ღამე · ${o.full?"თარიღები სრულად ემთხვევა":"ნაწილობრივ ემთხვევა"}</div>${pLine(o.a)}${pLine(o.b)}</div>`).join(""):`<div class="msg ok">დამთხვევა არ არის</div>`);
+ const blk=S.cots.map(c=>{
+  const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&(all||x.out>=today)).sort((a,b)=>a.in.localeCompare(b.in));
+  return`<h3 style="margin-top:22px">${esc(c.icon)} ${esc(c.name)} <span class="meta">(${l.length})</span></h3>`+(l.map(x=>pLine(x,bad.has(x.id))).join("")||'<p class="meta">დაკავებული პერიოდი არ არის</p>');
+ }).join("");
+ return head+cfH+ovH+prH+`<h2 style="margin-top:26px">📆 დაკავებული პერიოდები</h2><p class="meta">გაუქმებული ჯავშნები აქ არ ჩანს. დააჭირე ჯავშანს რედაქტირებისთვის.</p>`+blk;
+}
 /* ---------- shell ---------- */
 const NAV=[["home","🏠","მთავარი"],["bk","📅","ჯავშნები"],["ex","💸","ხარჯები"],["tk","✅","დავალებები"],["more","⚙️","მეტი"]];
-const MORE=[["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
+const MORE=[["pr","📆 დაკავებული პერიოდები"],["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
 function vMore(){
- if(!S.sub)return (S.local?MORE:MORE.concat([["mg","☁️ ლოკალური მონაცემების გადატანა ონლაინ ბაზაში"]])).map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}</button>`).join("");
- return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
+ if(!S.sub){const NC=conflicts().filter(x=>x.to>=today).length;return (S.local?MORE:MORE.concat([["mg","☁️ ლოკალური მონაცემების გადატანა ონლაინ ბაზაში"]])).map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}${k==="pr"&&NC?` <span class="over">⚠️ გადაფარვა: ${NC}</span>`:""}</button>`).join("");}
+ return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({pr:tPr,cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
 }
 function renderAdmin(force){
  if(!S.ok)return;
- $("#nav").innerHTML=NAV.map(([k,i,l])=>`<button class="${S.tab===k?"on":""}" onclick="S.tab='${k}';S.sub=null;renderAdmin(1);scrollTo(0,0)"><span>${i}</span>${l}</button>`).join("");
+ const NC=conflicts().filter(x=>x.to>=today).length;$("#nav").innerHTML=NAV.map(([k,i,l])=>`<button class="${S.tab===k?"on":""}" onclick="S.tab='${k}';S.sub=null;renderAdmin(1);scrollTo(0,0)"><span>${k==="more"&&NC?"⚠️":i}</span>${l}</button>`).join("");
  const ae=document.activeElement;if(!force&&ae&&$("#tab").contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
  $("#tab").innerHTML=({home:vHome,bk:vBk,ex:vEx,tk:vTk,more:vMore})[S.tab]();
 }
@@ -312,23 +361,57 @@ const AE=e=>{const c=e&&e.code||"";
  if(c==="auth/operation-not-allowed")return"Firebase-ში არ არის ჩართული Email/Password: Authentication → Sign-in method → Email/Password → Enable.";
  if(c==="auth/unauthorized-domain")return"Firebase → Authentication → Settings → Authorized domains-ში დაამატე: "+location.hostname;
  if(c==="auth/network-request-failed")return"ქსელის შეცდომა. შეამოწმე ინტერნეტი.";
- if(c==="auth/api-key-not-valid"||c==="auth/invalid-api-key")return"apiKey არასწორია. გადაამოწმე ჩასმული მონაცემები index.html-ში (const FB).";
+ if(c==="auth/api-key-not-valid"||c==="auth/invalid-api-key")return"apiKey არასწორია. გადაამოწმე ჩასმული მონაცემები firebase-config.js ფაილში.";
  if(c==="permission-denied")return"ბაზაზე წვდომა დაბლოკილია: Firestore → Rules-ში ჩასვი წესები და დააჭირე Publish.";
  return"შეცდომა: "+(c||(e&&e.message)||e)};
+S.d={rules:null,owner:null,admin:null,rc:""};
+function renderDiag(){
+ const d=S.d,cu=S.au&&S.au.currentUser,el=$("#diag");if(!el)return;
+ const ic=v=>v===null?"⏳":v?"✅":"❌";
+ el.innerHTML=
+  `<div>${ic(d.rules)} ბაზიდან კითხვა: ${d.rules===null?"მოწმდება":d.rules?"მუშაობს":"დაბლოკილია ("+esc(d.rc)+")"}</div>`+
+  `<div>${d.owner===null?"⏳":"ℹ️"} პირველი ადმინი: ${d.owner===null?"მოწმდება":d.owner?"უკვე შექმნილია":"ჯერ არ არის შექმნილი"}</div>`+
+  `<div>${cu?"✅":"▫️"} შესული მომხმარებელი: ${cu?esc(String(cu.email||cu.uid)):"არავინ"}</div>`+
+  (cu?`<div>${d.admin==="ok"?"✅":"❌"} ადმინის უფლება: ${d.admin==="ok"?"აქვს":d.admin==="no"?"არ აქვს":d.admin===null?"მოწმდება":"შეცდომა ("+esc(d.admin)+")"}</div>`:"");
+}
+async function claim(u){
+ const cu=S.au.currentUser;if(!cu)throw{code:"no-user"};
+ const b=S.db.batch();
+ b.set(S.db.doc("cfg/owner"),{uid:cu.uid});b.set(S.db.doc("admins/"+cu.uid),{u});
+ await b.commit();await window.chkAuth();
+}
+const LM=(t,k)=>$("#lmsg").innerHTML=`<div class="msg ${k||"err"}">${esc(t)}</div>`;
+const AE2=e=>(e&&e.code==="permission-denied")?"ბაზაში ჩაწერა დაიბლოკა (permission-denied). Firestore → Rules-ში ჩასვი firestore.rules-ის მთელი ტექსტი და დააჭირე Publish, მერე სცადე თავიდან.":AE(e);
 $("#lbtn").onclick=async()=>{
- const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`;
- if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
- try{await S.au.signInWithEmailAndPassword($("#lu").value.trim().toLowerCase()+"@paos.app",$("#lp").value);
-  setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს")},1500)}catch(e){m(AE(e))}
+ if(!S.au)return LM(S.why||"Firebase არ არის დაკავშირებული");
+ const u=$("#lu").value.trim().toLowerCase();
+ try{
+  LM("შესვლა…","ok");
+  await S.au.signInWithEmailAndPassword(u+"@paos.app",$("#lp").value);
+  await window.chkAuth();
+  if(!S.ok&&S.d.owner===false){LM("პირველი ადმინი იქმნება…","ok");await claim(u)}
+  if(S.ok)$("#lmsg").innerHTML="";
+  else LM(S.d.admin&&S.d.admin!=="no"?"ადმინის ჩანაწერის წაკითხვა დაიბლოკა ("+S.d.admin+"). Firestore → Rules გადაამოწმე და დააჭირე Publish.":"ამ მომხმარებელს ადმინის უფლება არ აქვს."+(S.d.owner?" პირველი ადმინი უკვე შექმნილია სხვა მომხმარებლით: ახალი ადმინი მან უნდა დაგიმატოს (მეტი → ადმინები).":""));
+ }catch(e){LM(AE2(e));renderDiag()}
 };
 $("#lo").onclick=()=>S.au&&S.au.signOut();
 $("#setup").onclick=async()=>{
- const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`,u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
- if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
- if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return m("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
- try{const c=await S.au.createUserWithEmailAndPassword(u+"@paos.app",p);const b=S.db.batch();
-  b.set(S.db.doc("cfg/owner"),{uid:c.user.uid});b.set(S.db.doc("admins/"+c.user.uid),{u});await b.commit();await window.chkAuth()}
- catch(e){m(e.code==="auth/email-already-in-use"?"ეს მომხმარებელი უკვე არსებობს. სცადე ჩვეულებრივი შესვლა (ღილაკი „შესვლა“) ან სხვა სახელი":AE(e))}
+ const u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
+ if(!S.au)return LM(S.why||"Firebase არ არის დაკავშირებული");
+ if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return LM("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
+ try{
+  LM("მიმდინარეობს…","ok");
+  const em=u+"@paos.app";
+  try{await S.au.createUserWithEmailAndPassword(em,p)}
+  catch(e){
+   if(e.code==="auth/email-already-in-use"){
+    try{await S.au.signInWithEmailAndPassword(em,p)}
+    catch(e2){return LM("ეს მომხმარებელი Firebase-ში უკვე არსებობს სხვა პაროლით. Firebase → Authentication → Users-ში წაშალე ეს მომხმარებელი და სცადე თავიდან, ან ჩაწერე პირველად გამოყენებული პაროლი.")}
+   }else throw e;
+  }
+  await claim(u);
+  if(!S.ok)LM("ადმინი ვერ დადასტურდა. იხილე სტატუსი ქვემოთ.");
+ }catch(e){LM(AE2(e));renderDiag()}
 };
 function route(){
  const a=location.hash==="#admin";
@@ -365,15 +448,15 @@ renderPublic();route();
   S.mk=async(e,p)=>{const a2=firebase.apps.find(x=>x.name==="sec")||firebase.initializeApp(CFG,"sec");const c=await a2.auth().createUserWithEmailAndPassword(e,p);await a2.auth().signOut();return c.user.uid}}
  else{S.local=true;S.db=localDB();S.au=localAuth();S.mk=(e,p)=>S.au.make(e,p);$("#lm").classList.remove("hide")}
  S.db.doc("cfg/cottages").onSnapshot(s=>{const d=s.exists&&s.data();if(d&&d.list&&d.list.length)S.cots=d.list;renderPublic();renderAdmin()});
- S.db.doc("cfg/owner").onSnapshot(s=>$("#setup").classList.toggle("hide",s.exists),e=>{$("#lmsg").innerHTML=`<div class="msg err">${esc(AE(e))}</div>`});
+ S.db.doc("cfg/owner").onSnapshot(s=>{S.d.rules=true;S.d.owner=s.exists;$("#setup").classList.toggle("hide",s.exists);renderDiag()},e=>{S.d.rules=false;S.d.rc=e.code||"error";LM(AE(e));renderDiag()});
  $("#mode").textContent=S.local?"რეჟიმი: 💾 ლოკალური (ბაზა არ არის დაკავშირებული)":"რეჟიმი: ☁️ ონლაინ ბაზა დაკავშირებულია";
  S.db.doc("cfg/site").onSnapshot(s=>{S.site=(s.exists&&s.data())||{};renderPublic();renderAdmin()});
  S.db.collection("media").onSnapshot(q=>{S.md=q.docs.map(d=>d.data());renderPublic();renderAdmin()});
  let un=[];const sub=(c,k)=>un.push(S.db.collection(c).onSnapshot(q=>{S[k]=q.docs.map(d=>({...d.data(),id:d.id,uid:d.id}));renderAdmin()}));
  const chk=async u=>{
-  un.forEach(f=>f());un=[];S.ok=false;
-  if(u){try{const a=await S.db.doc("admins/"+u.uid).get();if(a.exists){S.ok=true;sub("bookings","bk");sub("expenses","ex");sub("tasks","tk");sub("admins","adm")}}catch(e){}}
-  route();
+  un.forEach(f=>f());un=[];S.ok=false;S.d.admin=null;
+  if(u){try{const a=await S.db.doc("admins/"+u.uid).get();S.d.admin=a.exists?"ok":"no";if(a.exists){S.ok=true;sub("bookings","bk");sub("expenses","ex");sub("tasks","tk");sub("admins","adm")}}catch(e){S.d.admin=e.code||"error"}}
+  renderDiag();route();
  };S.au.onAuthStateChanged(chk);window.chkAuth=()=>chk(S.au.currentUser);
 })();
 
