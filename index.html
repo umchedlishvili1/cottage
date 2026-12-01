@@ -99,6 +99,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 </div>
 <div id="panel" class="hide">
  <div class="top"><h2 style="margin:0">🌲 ადმინ პანელი</h2><div><a class="btn alt sm" href="#">საიტი</a> <button class="btn red sm" id="lo">გასვლა</button></div></div>
+ <div id="lm" class="msg err hide">⚠️ ლოკალური რეჟიმი: მონაცემები ინახება მხოლოდ ამ მოწყობილობის ბრაუზერში. სხვა ტელეფონზე ან კომპიუტერზე არ გამოჩნდება.</div>
  <div id="tab"></div>
  <nav class="nav" id="nav"></nav>
 </div>
@@ -279,9 +280,8 @@ function tAd(){
 async function addAd(){
  const u=$("#au").value.trim().toLowerCase(),p=$("#ap").value,m=(t,k)=>$("#amsg").innerHTML=`<div class="msg ${k}">${esc(t)}</div>`;
  if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return m("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი მინ. 6 სიმბოლო","err");
- try{const a2=firebase.apps.find(x=>x.name==="sec")||firebase.initializeApp(CFG,"sec");
-  const c=await a2.auth().createUserWithEmailAndPassword(u+"@paos.app",p);
-  await S.db.doc("admins/"+c.user.uid).set({u});await a2.auth().signOut();m("ადმინი დაემატა","ok");$("#au").value=$("#ap").value=""}
+ try{const uid=await S.mk(u+"@paos.app",p);
+  await S.db.doc("admins/"+uid).set({u});m("ადმინი დაემატა","ok");$("#au").value=$("#ap").value=""}
  catch(e){m(e.code==="auth/email-already-in-use"?"ასეთი მომხმარებელი არსებობს":"ვერ დაემატა: "+(e.code||e.message),"err")}
 }
 const rmAd=uid=>confirm("წავშალო ადმინი?")&&S.db.doc("admins/"+uid).delete();
@@ -321,12 +321,33 @@ function route(){
 }
 addEventListener("hashchange",route);
 addEventListener("hashchange",route);
+function localDB(){
+ let D={};try{D=JSON.parse(localStorage.getItem("paos")||"{}")}catch(e){}
+ const L={},save=()=>{try{localStorage.setItem("paos",JSON.stringify(D))}catch(e){alert("მეხსიერება გაივსო, წაშალე რამდენიმე სურათი")}},note=()=>Object.values(L).forEach(f=>f());
+ const snap=p=>({exists:p in D,data:()=>D[p]}),cp=v=>JSON.parse(JSON.stringify(v));
+ const doc=p=>({path:p,set:async v=>{D[p]=cp(v);save();note()},update:async v=>{D[p]={...D[p],...cp(v)};save();note()},delete:async()=>{delete D[p];save();note()},get:async()=>snap(p),
+  onSnapshot:f=>{const k=nid("l");L[k]=()=>f(snap(p));L[k]();return()=>delete L[k]}});
+ const collection=c=>({onSnapshot:f=>{const k=nid("l");L[k]=()=>f({docs:Object.keys(D).filter(p=>p.startsWith(c+"/")&&p.split("/").length===2).map(p=>({id:p.split("/")[1],data:()=>cp(D[p])}))});L[k]();return()=>delete L[k]}});
+ const batch=()=>{const o=[];return{set:(r,v)=>o.push([r.path,v]),commit:async()=>{o.forEach(([p,v])=>D[p]=cp(v));save();note()}}};
+ return{doc,collection,batch};
+}
+function localAuth(){
+ const us=()=>{try{return JSON.parse(localStorage.getItem("paos_u")||"{}")}catch(e){return{}}},cbs=[];
+ const A={currentUser:null,
+  set(e){A.currentUser=e?{uid:e}:null;try{e?sessionStorage.setItem("paos_s",e):sessionStorage.removeItem("paos_s")}catch(x){}cbs.forEach(f=>f(A.currentUser))},
+  async make(e,p){const U=us();if(U[e])throw{code:"auth/email-already-in-use"};U[e]=await sha(e+":"+p);localStorage.setItem("paos_u",JSON.stringify(U));return e},
+  async createUserWithEmailAndPassword(e,p){const uid=await A.make(e,p);A.set(e);return{user:{uid}}},
+  async signInWithEmailAndPassword(e,p){if(us()[e]!==await sha(e+":"+p))throw{code:"auth/wrong"};A.set(e)},
+  signOut(){A.set(null)},
+  onAuthStateChanged(f){cbs.push(f);try{const s=sessionStorage.getItem("paos_s");if(s&&us()[s])A.currentUser={uid:s}}catch(e){}f(A.currentUser)}};
+ return A;
+}
 renderPublic();route();
 (()=>{
- if(!CFG){S.why="ფაილი firebase-config.js ვერ მოიძებნა. ატვირთე იგი GitHub-ზე index.html-ის გვერდით.";return}
- if(CFG.apiKey==="YOUR_API_KEY"||String(CFG.projectId).includes("YOUR_")){S.why="index.html-ში (const FB) ჯერ შენი Firebase-ის მონაცემები არ არის ჩასმული.";return}
- if(typeof firebase==="undefined"){S.why="Firebase-ის ბიბლიოთეკა ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი ან გამორთე რეკლამების ბლოკერი.";return}
- firebase.initializeApp(CFG);S.db=firebase.firestore();S.au=firebase.auth();
+ const okCfg=CFG&&CFG.apiKey!=="YOUR_API_KEY"&&!String(CFG.projectId).includes("YOUR_")&&typeof firebase!=="undefined";
+ if(okCfg){firebase.initializeApp(CFG);S.db=firebase.firestore();S.au=firebase.auth();
+  S.mk=async(e,p)=>{const a2=firebase.apps.find(x=>x.name==="sec")||firebase.initializeApp(CFG,"sec");const c=await a2.auth().createUserWithEmailAndPassword(e,p);await a2.auth().signOut();return c.user.uid}}
+ else{S.local=true;S.db=localDB();S.au=localAuth();S.mk=(e,p)=>S.au.make(e,p);$("#lm").classList.remove("hide")}
  S.db.doc("cfg/cottages").onSnapshot(s=>{const d=s.exists&&s.data();if(d&&d.list&&d.list.length)S.cots=d.list;renderPublic();renderAdmin()});
  S.db.doc("cfg/owner").onSnapshot(s=>$("#setup").classList.toggle("hide",s.exists));
  S.db.doc("cfg/site").onSnapshot(s=>{S.site=(s.exists&&s.data())||{};renderPublic();renderAdmin()});
