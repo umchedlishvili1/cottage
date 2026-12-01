@@ -86,7 +86,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 <section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div class="gal" id="gal"></div></section>
 <section><h2>დაჯავშნა და კონტაქტი</h2><div class="box" id="ct" style="text-align:center"></div></section>
 </div>
-<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 3</span></footer>
+<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 4</span></footer>
 </div>
 <div id="adm" class="hide"><div class="wrap">
 <div id="login" class="box" style="max-width:380px;margin:70px auto">
@@ -274,6 +274,13 @@ function xl(){
  add("დავალებები",S.tk.map(t=>({"დავალება":t.text,"ვადა":t.due,"კოტეჯი":t.cot?cot(t.cot).name:"","შესრულებულია":t.done?"კი":"არა","კომენტარი":t.note})));
  XLSX.writeFile(wb,"pao-cottage-report-"+today+".xlsx");
 }
+function tMg(){return`<div class="box"><h3>ლოკალური მონაცემების გადატანა</h3><p>ეს ღილაკი ონლაინ ბაზაში გადაიტანს ჯავშნებს, ხარჯებს, დავალებებს, ფოტოებს, ფასებს და საკონტაქტო ინფორმაციას, რომლებიც აქამდე ამ ბრაუზერში ინახებოდა. გაუშვი მხოლოდ იმ ბრაუზერიდან, სადაც მონაცემები შეიყვანე.</p><button class="btn" onclick="migrate()">☁️ გადატანა</button><div id="mgm"></div></div>`}
+async function migrate(){
+ const m=(t,k)=>$("#mgm").innerHTML=`<div class="msg ${k}">${esc(t)}</div>`;let D={};try{D=JSON.parse(localStorage.getItem("paos")||"{}")}catch(e){}
+ const ks=Object.keys(D).filter(p=>/^(bookings|expenses|tasks|media)\//.test(p)||p==="cfg/cottages"||p==="cfg/site");
+ if(!ks.length)return m("ამ ბრაუზერში ლოკალური მონაცემები არ მოიძებნა","err");
+ try{let n=0;for(const p of ks){await S.db.doc(p).set(D[p]);n++}m("გადატანილია "+n+" ჩანაწერი","ok")}catch(e){m("შეცდომა: "+(e.code||e.message),"err")}
+}
 function tAd(){
  return`<div class="box" style="max-width:520px"><h3>ადმინები</h3><ul>${S.adm.map(a=>`<li>${esc(a.u)} <button class="btn sm red" onclick="rmAd('${esc(a.uid)}')">წაშლა</button></li>`).join("")}</ul>
  <h3>ახალი ადმინი</h3><label>მომხმარებელი (ლათინური ასოებით)<input id="au"></label><label>პაროლი (მინ. 6 სიმბოლო)<input id="ap" type="password"></label><button class="btn" onclick="addAd()">დამატება</button><div id="amsg"></div></div>`;
@@ -290,8 +297,8 @@ const rmAd=uid=>confirm("წავშალო ადმინი?")&&S.db.doc("
 const NAV=[["home","🏠","მთავარი"],["bk","📅","ჯავშნები"],["ex","💸","ხარჯები"],["tk","✅","დავალებები"],["more","⚙️","მეტი"]];
 const MORE=[["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
 function vMore(){
- if(!S.sub)return MORE.map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}</button>`).join("");
- return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd})[S.sub]();
+ if(!S.sub)return (S.local?MORE:MORE.concat([["mg","☁️ ლოკალური მონაცემების გადატანა ონლაინ ბაზაში"]])).map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}</button>`).join("");
+ return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
 }
 function renderAdmin(force){
  if(!S.ok)return;
