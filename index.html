@@ -97,6 +97,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
  <button class="btn wd" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
  <div id="lmsg"></div>
  <div id="mode" class="meta" style="margin-top:12px"></div>
+ <div id="diag" class="meta" style="margin-top:8px;line-height:1.7"></div>
 </div>
 <div id="panel" class="hide">
  <div class="top"><h2 style="margin:0">🌲 ადმინ პანელი</h2><div><a class="btn alt sm" href="#">საიტი</a> <button class="btn red sm" id="lo">გასვლა</button></div></div>
@@ -333,30 +334,54 @@ const AE=e=>{const c=e&&e.code||"";
  if(c==="auth/api-key-not-valid"||c==="auth/invalid-api-key")return"apiKey არასწორია. გადაამოწმე ჩასმული მონაცემები firebase-config.js ფაილში.";
  if(c==="permission-denied")return"ბაზაზე წვდომა დაბლოკილია: Firestore → Rules-ში ჩასვი წესები და დააჭირე Publish.";
  return"შეცდომა: "+(c||(e&&e.message)||e)};
+S.d={rules:null,owner:null,admin:null,rc:""};
+function renderDiag(){
+ const d=S.d,cu=S.au&&S.au.currentUser,el=$("#diag");if(!el)return;
+ const ic=v=>v===null?"⏳":v?"✅":"❌";
+ el.innerHTML=
+  `<div>${ic(d.rules)} ბაზიდან კითხვა: ${d.rules===null?"მოწმდება":d.rules?"მუშაობს":"დაბლოკილია ("+esc(d.rc)+")"}</div>`+
+  `<div>${d.owner===null?"⏳":"ℹ️"} პირველი ადმინი: ${d.owner===null?"მოწმდება":d.owner?"უკვე შექმნილია":"ჯერ არ არის შექმნილი"}</div>`+
+  `<div>${cu?"✅":"▫️"} შესული მომხმარებელი: ${cu?esc(String(cu.email||cu.uid)):"არავინ"}</div>`+
+  (cu?`<div>${d.admin==="ok"?"✅":"❌"} ადმინის უფლება: ${d.admin==="ok"?"აქვს":d.admin==="no"?"არ აქვს":d.admin===null?"მოწმდება":"შეცდომა ("+esc(d.admin)+")"}</div>`:"");
+}
+async function claim(u){
+ const cu=S.au.currentUser;if(!cu)throw{code:"no-user"};
+ const b=S.db.batch();
+ b.set(S.db.doc("cfg/owner"),{uid:cu.uid});b.set(S.db.doc("admins/"+cu.uid),{u});
+ await b.commit();await window.chkAuth();
+}
+const LM=(t,k)=>$("#lmsg").innerHTML=`<div class="msg ${k||"err"}">${esc(t)}</div>`;
+const AE2=e=>(e&&e.code==="permission-denied")?"ბაზაში ჩაწერა დაიბლოკა (permission-denied). Firestore → Rules-ში ჩასვი firestore.rules-ის მთელი ტექსტი და დააჭირე Publish, მერე სცადე თავიდან.":AE(e);
 $("#lbtn").onclick=async()=>{
- const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`;
- if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
- try{await S.au.signInWithEmailAndPassword($("#lu").value.trim().toLowerCase()+"@paos.app",$("#lp").value);
-  setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს."+($("#setup").classList.contains("hide")?"":" თუ ეს პირველი ადმინია, დააჭირე ნარინჯისფერ ღილაკს „🔑 პირველი ადმინის შექმნა“."))},1500)}catch(e){m(AE(e))}
+ if(!S.au)return LM(S.why||"Firebase არ არის დაკავშირებული");
+ const u=$("#lu").value.trim().toLowerCase();
+ try{
+  LM("შესვლა…","ok");
+  await S.au.signInWithEmailAndPassword(u+"@paos.app",$("#lp").value);
+  await window.chkAuth();
+  if(!S.ok&&S.d.owner===false){LM("პირველი ადმინი იქმნება…","ok");await claim(u)}
+  if(S.ok)$("#lmsg").innerHTML="";
+  else LM(S.d.admin&&S.d.admin!=="no"?"ადმინის ჩანაწერის წაკითხვა დაიბლოკა ("+S.d.admin+"). Firestore → Rules გადაამოწმე და დააჭირე Publish.":"ამ მომხმარებელს ადმინის უფლება არ აქვს."+(S.d.owner?" პირველი ადმინი უკვე შექმნილია სხვა მომხმარებლით: ახალი ადმინი მან უნდა დაგიმატოს (მეტი → ადმინები).":""));
+ }catch(e){LM(AE2(e));renderDiag()}
 };
 $("#lo").onclick=()=>S.au&&S.au.signOut();
 $("#setup").onclick=async()=>{
- const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`,u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
- if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
- if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return m("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
+ const u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
+ if(!S.au)return LM(S.why||"Firebase არ არის დაკავშირებული");
+ if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return LM("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
  try{
-   const em=u+"@paos.app";let uid;
-   try{uid=(await S.au.createUserWithEmailAndPassword(em,p)).user.uid}
-   catch(e){
-    if(e.code==="auth/email-already-in-use"){
-     try{await S.au.signInWithEmailAndPassword(em,p)}
-     catch(e2){return m("ეს მომხმარებელი Firebase-ში უკვე არსებობს სხვა პაროლით. Firebase → Authentication → Users-ში წაშალე ეს მომხმარებელი და სცადე თავიდან, ან ჩაწერე პირველად გამოყენებული პაროლი.")}
-     uid=S.au.currentUser.uid;
-    }else throw e;
-   }
-   const b=S.db.batch();
-   b.set(S.db.doc("cfg/owner"),{uid});b.set(S.db.doc("admins/"+uid),{u});await b.commit();await window.chkAuth();
-  }catch(e){m(AE(e))}
+  LM("მიმდინარეობს…","ok");
+  const em=u+"@paos.app";
+  try{await S.au.createUserWithEmailAndPassword(em,p)}
+  catch(e){
+   if(e.code==="auth/email-already-in-use"){
+    try{await S.au.signInWithEmailAndPassword(em,p)}
+    catch(e2){return LM("ეს მომხმარებელი Firebase-ში უკვე არსებობს სხვა პაროლით. Firebase → Authentication → Users-ში წაშალე ეს მომხმარებელი და სცადე თავიდან, ან ჩაწერე პირველად გამოყენებული პაროლი.")}
+   }else throw e;
+  }
+  await claim(u);
+  if(!S.ok)LM("ადმინი ვერ დადასტურდა. იხილე სტატუსი ქვემოთ.");
+ }catch(e){LM(AE2(e));renderDiag()}
 };
 function route(){
  const a=location.hash==="#admin";
@@ -393,15 +418,15 @@ renderPublic();route();
   S.mk=async(e,p)=>{const a2=firebase.apps.find(x=>x.name==="sec")||firebase.initializeApp(CFG,"sec");const c=await a2.auth().createUserWithEmailAndPassword(e,p);await a2.auth().signOut();return c.user.uid}}
  else{S.local=true;S.db=localDB();S.au=localAuth();S.mk=(e,p)=>S.au.make(e,p);$("#lm").classList.remove("hide")}
  S.db.doc("cfg/cottages").onSnapshot(s=>{const d=s.exists&&s.data();if(d&&d.list&&d.list.length)S.cots=d.list;renderPublic();renderAdmin()});
- S.db.doc("cfg/owner").onSnapshot(s=>$("#setup").classList.toggle("hide",s.exists),e=>{$("#lmsg").innerHTML=`<div class="msg err">${esc(AE(e))}</div>`});
+ S.db.doc("cfg/owner").onSnapshot(s=>{S.d.rules=true;S.d.owner=s.exists;$("#setup").classList.toggle("hide",s.exists);renderDiag()},e=>{S.d.rules=false;S.d.rc=e.code||"error";LM(AE(e));renderDiag()});
  $("#mode").textContent=S.local?"რეჟიმი: 💾 ლოკალური (ბაზა არ არის დაკავშირებული)":"რეჟიმი: ☁️ ონლაინ ბაზა დაკავშირებულია";
  S.db.doc("cfg/site").onSnapshot(s=>{S.site=(s.exists&&s.data())||{};renderPublic();renderAdmin()});
  S.db.collection("media").onSnapshot(q=>{S.md=q.docs.map(d=>d.data());renderPublic();renderAdmin()});
  let un=[];const sub=(c,k)=>un.push(S.db.collection(c).onSnapshot(q=>{S[k]=q.docs.map(d=>({...d.data(),id:d.id,uid:d.id}));renderAdmin()}));
  const chk=async u=>{
-  un.forEach(f=>f());un=[];S.ok=false;
-  if(u){try{const a=await S.db.doc("admins/"+u.uid).get();if(a.exists){S.ok=true;sub("bookings","bk");sub("expenses","ex");sub("tasks","tk");sub("admins","adm")}}catch(e){}}
-  route();
+  un.forEach(f=>f());un=[];S.ok=false;S.d.admin=null;
+  if(u){try{const a=await S.db.doc("admins/"+u.uid).get();S.d.admin=a.exists?"ok":"no";if(a.exists){S.ok=true;sub("bookings","bk");sub("expenses","ex");sub("tasks","tk");sub("admins","adm")}}catch(e){S.d.admin=e.code||"error"}}
+  renderDiag();route();
  };S.au.onAuthStateChanged(chk);window.chkAuth=()=>chk(S.au.currentUser);
 })();
 
