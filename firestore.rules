@@ -5,6 +5,13 @@ service cloud.firestore {
       return request.auth != null &&
         exists(/databases/$(db)/documents/admins/$(request.auth.uid));
     }
+    // პირველი ადმინის თვითშექმნა: მუშაობს მხოლოდ სანამ cfg/owner არ არსებობს
+    match /cfg/owner  { allow create: if request.auth != null && request.resource.data.uid == request.auth.uid; }
+    match /admins/{id} {
+      allow create: if request.auth != null && request.auth.uid == id
+        && !exists(/databases/$(db)/documents/cfg/owner)
+        && getAfter(/databases/$(db)/documents/cfg/owner).data.uid == request.auth.uid;
+    }
     match /cfg/{id}   { allow read: if true; allow write: if isAdmin(); }
     match /media/{id} { allow read: if true; allow write: if isAdmin(); }
     match /{col}/{id} { allow read, write: if isAdmin(); }

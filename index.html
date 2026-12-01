@@ -94,6 +94,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
  <label>მომხმარებელი<input id="lu" autocomplete="username"></label>
  <label>პაროლი<input id="lp" type="password" autocomplete="current-password"></label>
  <button class="btn" id="lbtn">შესვლა</button> <a class="btn alt" href="#">საიტი</a>
+ <button class="btn wd hide" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
  <div id="lmsg"></div>
 </div>
 <div id="panel" class="hide">
@@ -304,6 +305,14 @@ $("#lbtn").onclick=async()=>{
   setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს")},1500)}catch(e){m("არასწორი მონაცემები")}
 };
 $("#lo").onclick=()=>S.au&&S.au.signOut();
+$("#setup").onclick=async()=>{
+ const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`,u=$("#lu").value.trim().toLowerCase(),p=$("#lp").value;
+ if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
+ if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return m("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
+ try{const c=await S.au.createUserWithEmailAndPassword(u+"@paos.app",p);const b=S.db.batch();
+  b.set(S.db.doc("cfg/owner"),{uid:c.user.uid});b.set(S.db.doc("admins/"+c.user.uid),{u});await b.commit();await window.chkAuth()}
+ catch(e){m(e.code==="auth/email-already-in-use"?"ეს მომხმარებელი უკვე არსებობს. სცადე ჩვეულებრივი შესვლა ან სხვა სახელი":"შეცდომა: "+(e.code||e.message))}
+};
 function route(){
  const a=location.hash==="#admin";
  $("#pub").classList.toggle("hide",a);$("#adm").classList.toggle("hide",!a);
@@ -319,14 +328,15 @@ renderPublic();route();
  if(typeof firebase==="undefined"){S.why="Firebase-ის ბიბლიოთეკა ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი ან გამორთე რეკლამების ბლოკერი.";return}
  firebase.initializeApp(CFG);S.db=firebase.firestore();S.au=firebase.auth();
  S.db.doc("cfg/cottages").onSnapshot(s=>{const d=s.exists&&s.data();if(d&&d.list&&d.list.length)S.cots=d.list;renderPublic();renderAdmin()});
+ S.db.doc("cfg/owner").onSnapshot(s=>$("#setup").classList.toggle("hide",s.exists));
  S.db.doc("cfg/site").onSnapshot(s=>{S.site=(s.exists&&s.data())||{};renderPublic();renderAdmin()});
  S.db.collection("media").onSnapshot(q=>{S.md=q.docs.map(d=>d.data());renderPublic();renderAdmin()});
  let un=[];const sub=(c,k)=>un.push(S.db.collection(c).onSnapshot(q=>{S[k]=q.docs.map(d=>({...d.data(),id:d.id,uid:d.id}));renderAdmin()}));
- S.au.onAuthStateChanged(async u=>{
+ const chk=async u=>{
   un.forEach(f=>f());un=[];S.ok=false;
   if(u){try{const a=await S.db.doc("admins/"+u.uid).get();if(a.exists){S.ok=true;sub("bookings","bk");sub("expenses","ex");sub("tasks","tk");sub("admins","adm")}}catch(e){}}
   route();
- });
+ };S.au.onAuthStateChanged(chk);window.chkAuth=()=>chk(S.au.currentUser);
 })();
 
 </script>
