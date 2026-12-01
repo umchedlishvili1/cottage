@@ -106,16 +106,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 </div>
 </div></div>
 <div id="modal" class="hide" onclick="if(event.target===this)closeF()"></div>
-<script>
-/* ==== აქ ჩასვი შენი Firebase-ის მონაცემები (ბრჭყალები დატოვე) ==== */
-const FB = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  appId: "YOUR_APP_ID"
-};
-/* ================================================================== */
-</script>
+<script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -212,7 +203,8 @@ function vHome(){
  const rows=S.cots.map(c=>{const b=B.filter(x=>x.cot===c.id),e=E.filter(x=>x.cot===c.id);return`<tr><td>${esc(c.name)}</td><td>${b.length}</td><td>${sm(b,x=>days(x.in,x.out))}</td><td>${money(sm(b,x=>+x.total||0))}</td><td>${money(sm(e,x=>+x.amount||0))}</td></tr>`}).join("");
  const up=S.bk.filter(x=>x.status!=="cancelled"&&x.out>=today).sort((a,b)=>a.in.localeCompare(b.in)).slice(0,5);
  const tk=S.tk.filter(t=>!t.done).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")).slice(0,5);
- return`<div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
+ const NC=conflicts().filter(x=>x.to>=today).length;
+  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<button class="btn alt sm" style="margin-bottom:10px" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 დაკავებული პერიოდები</button><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
  <div class="stats"><div class="stat">შემოსავალი<b>${money(inc)}</b></div><div class="stat">მიღებული<b>${money(sm(B,x=>+x.paid||0))}</b></div><div class="stat">ხარჯები<b>${money(exp)}</b></div><div class="stat">მოგება<b>${money(inc-exp)}</b></div><div class="stat">ჯავშნები<b>${B.length}</b></div><div class="stat">ღამეები<b>${sm(B,x=>days(x.in,x.out))}</b></div></div>
  <div class="ov"><table style="min-width:420px"><tr><th>კოტეჯი</th><th>ჯავშ.</th><th>ღამე</th><th>შემოს.</th><th>ხარჯი</th></tr>${rows}</table></div>
  <h3 style="margin-top:22px">უახლოესი ჯავშნები</h3>${up.map(bCard).join("")||'<p class="meta">არაფერია</p>'}
@@ -294,16 +286,42 @@ async function addAd(){
  catch(e){m(e.code==="auth/email-already-in-use"?"ასეთი მომხმარებელი არსებობს":"ვერ დაემატა: "+(e.code||e.message),"err")}
 }
 const rmAd=uid=>confirm("წავშალო ადმინი?")&&S.db.doc("admins/"+uid).delete();
+/* ---------- დაკავებული პერიოდები და გადაფარვები ---------- */
+function conflicts(){
+ const r=[];
+ S.cots.forEach(c=>{
+  const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&x.out>x.in).sort((a,b)=>a.in.localeCompare(b.in));
+  for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
+   const a=l[i],b=l[j];if(b.in>=a.out)break;
+   r.push({c,a,b,from:b.in,to:a.out<b.out?a.out:b.out});
+  }
+ });
+ return r.sort((p,q)=>p.from.localeCompare(q.from));
+}
+const pLine=(x,bad)=>`<div class="it" style="border-left:5px solid ${bad?"var(--warn)":esc(cot(x.cot).color)}" onclick="fBk('${x.id}')"><div class="r"><b>${bad?"⚠️ ":""}${fd(x.in)} → ${fd(x.out)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div class="meta">${days(x.in,x.out)} ღამე · ${esc(x.name||"უსახელო")}${x.phone?" · 📞 "+esc(x.phone):""}</div></div>`;
+function tPr(){
+ const all=S.pf==="all",A=conflicts(),CF=all?A:A.filter(x=>x.to>=today),bad=new Set();
+ A.forEach(x=>{bad.add(x.a.id);bad.add(x.b.id)});
+ const head=`<div class="chips"><select onchange="S.pf=this.value;renderAdmin(1)"><option value="up"${all?"":" selected"}>მომავალი და მიმდინარე</option><option value="all"${all?" selected":""}>ყველა (წარსულიც)</option></select></div>`;
+ const cfH=CF.length
+  ?`<h3 class="over">⚠️ გადაფარვები (${CF.length})</h3>`+CF.map(x=>`<div class="box" style="border:2px solid var(--warn);margin-bottom:12px"><b>${esc(x.c.name)}</b><div class="over">გადაფარვა: ${fd(x.from)} → ${fd(x.to)} · ${days(x.from,x.to)} ღამე</div><div style="height:8px"></div>${pLine(x.a,1)}${pLine(x.b,1)}</div>`).join("")
+  :`<div class="msg ok">✅ გადაფარვა არ არის</div>`;
+ const blk=S.cots.map(c=>{
+  const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&(all||x.out>=today)).sort((a,b)=>a.in.localeCompare(b.in));
+  return`<h3 style="margin-top:22px">${esc(c.icon)} ${esc(c.name)} <span class="meta">(${l.length})</span></h3>`+(l.map(x=>pLine(x,bad.has(x.id))).join("")||'<p class="meta">დაკავებული პერიოდი არ არის</p>');
+ }).join("");
+ return head+cfH+`<h2 style="margin-top:26px">📆 დაკავებული პერიოდები</h2><p class="meta">გაუქმებული ჯავშნები აქ არ ჩანს. დააჭირე ჯავშანს რედაქტირებისთვის.</p>`+blk;
+}
 /* ---------- shell ---------- */
 const NAV=[["home","🏠","მთავარი"],["bk","📅","ჯავშნები"],["ex","💸","ხარჯები"],["tk","✅","დავალებები"],["more","⚙️","მეტი"]];
-const MORE=[["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
+const MORE=[["pr","📆 დაკავებული პერიოდები"],["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
 function vMore(){
- if(!S.sub)return (S.local?MORE:MORE.concat([["mg","☁️ ლოკალური მონაცემების გადატანა ონლაინ ბაზაში"]])).map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}</button>`).join("");
- return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
+ if(!S.sub){const NC=conflicts().filter(x=>x.to>=today).length;return (S.local?MORE:MORE.concat([["mg","☁️ ლოკალური მონაცემების გადატანა ონლაინ ბაზაში"]])).map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}${k==="pr"&&NC?` <span class="over">⚠️ გადაფარვა: ${NC}</span>`:""}</button>`).join("");}
+ return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({pr:tPr,cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
 }
 function renderAdmin(force){
  if(!S.ok)return;
- $("#nav").innerHTML=NAV.map(([k,i,l])=>`<button class="${S.tab===k?"on":""}" onclick="S.tab='${k}';S.sub=null;renderAdmin(1);scrollTo(0,0)"><span>${i}</span>${l}</button>`).join("");
+ const NC=conflicts().filter(x=>x.to>=today).length;$("#nav").innerHTML=NAV.map(([k,i,l])=>`<button class="${S.tab===k?"on":""}" onclick="S.tab='${k}';S.sub=null;renderAdmin(1);scrollTo(0,0)"><span>${k==="more"&&NC?"⚠️":i}</span>${l}</button>`).join("");
  const ae=document.activeElement;if(!force&&ae&&$("#tab").contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
  $("#tab").innerHTML=({home:vHome,bk:vBk,ex:vEx,tk:vTk,more:vMore})[S.tab]();
 }
@@ -312,7 +330,7 @@ const AE=e=>{const c=e&&e.code||"";
  if(c==="auth/operation-not-allowed")return"Firebase-ში არ არის ჩართული Email/Password: Authentication → Sign-in method → Email/Password → Enable.";
  if(c==="auth/unauthorized-domain")return"Firebase → Authentication → Settings → Authorized domains-ში დაამატე: "+location.hostname;
  if(c==="auth/network-request-failed")return"ქსელის შეცდომა. შეამოწმე ინტერნეტი.";
- if(c==="auth/api-key-not-valid"||c==="auth/invalid-api-key")return"apiKey არასწორია. გადაამოწმე ჩასმული მონაცემები index.html-ში (const FB).";
+ if(c==="auth/api-key-not-valid"||c==="auth/invalid-api-key")return"apiKey არასწორია. გადაამოწმე ჩასმული მონაცემები firebase-config.js ფაილში.";
  if(c==="permission-denied")return"ბაზაზე წვდომა დაბლოკილია: Firestore → Rules-ში ჩასვი წესები და დააჭირე Publish.";
  return"შეცდომა: "+(c||(e&&e.message)||e)};
 $("#lbtn").onclick=async()=>{
