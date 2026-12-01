@@ -5,7 +5,6 @@ service cloud.firestore {
       return request.auth != null &&
         exists(/databases/$(db)/documents/admins/$(request.auth.uid));
     }
-    // პირველი ადმინის თვითშექმნა: მუშაობს მხოლოდ სანამ cfg/owner არ არსებობს
     match /cfg/owner  { allow create: if request.auth != null && request.resource.data.uid == request.auth.uid; }
     match /admins/{id} {
       allow create: if request.auth != null && request.auth.uid == id
