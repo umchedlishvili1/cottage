@@ -97,6 +97,11 @@ label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-
 .pbar{display:none}
 .cal div{padding:11px 0}
 .cal .b,.cal .p{cursor:pointer}
+.cal .d{min-height:56px;padding:4px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+.cal .d i{font-style:normal;font-size:15px;line-height:1.1}
+.cal .d.m{border-color:var(--wood);box-shadow:inset 0 0 0 1px var(--wood)}
+.cal .d.t{outline:2px solid var(--green)}
+.cal{max-width:640px}
 @media(max-width:640px){
  .wrap{padding:0 14px}
  .hero{padding:56px 14px 44px}
@@ -168,7 +173,7 @@ const DEF=[
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={cots:DEF,site:{},bk:[],ex:[],tk:[],md:[],adm:[],ok:false,tab:"home",sub:null,per:"all",cf:"all",bf:"up",cm:new Date().toISOString().slice(0,7),cc:"c1",db:null,au:null};
+const S={cots:DEF,site:{},bk:[],ex:[],tk:[],md:[],adm:[],ok:false,tab:"home",sub:null,per:"all",cf:"all",bf:"up",cm:new Date().toISOString().slice(0,7),cc:"all",db:null,au:null};
 const ST={confirmed:"დადასტურებული",pending:"მოლოდინში",cancelled:"გაუქმებული"};
 const CATS=["რემონტი","კომუნალური","დასუფთავება","პროდუქტი","ხელფასი","რეკლამა","სხვა"];
 const U=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));
@@ -249,7 +254,7 @@ function fSite(){const s=site();form("საკონტაქტო ინფ�
 /* ---------- views ---------- */
 const cfLink=x=>`<a href="#" onclick="event.stopPropagation();fBk('${x.id}');return false">${esc(x.name||"უსახელო")} (${fd(x.in)}–${fd(x.out)})</a>`;
 function cfBar(){
- const CF=conflicts().filter(x=>x.to>=today),pb=`<button class="btn alt sm" style="margin-top:10px" onclick="S.tab='more';S.sub='pr';renderAdmin(1);scrollTo(0,0)">📆 ყველა დაკავებული პერიოდი</button>`;
+ const CF=conflicts().filter(x=>x.to>=today),pb=`<button class="btn alt sm" style="margin-top:10px" onclick="S.tab='more';S.sub='pr';renderAdmin(1);scrollTo(0,0)">📆 ყველა დაკავებული პერიოდი</button><button class="btn alt sm" style="margin:10px 0 0 8px" onclick="S.tab='more';S.sub='sx';renderAdmin(1);scrollTo(0,0)">🔀 ერთდროული ჯავშნები</button>`;
  if(!CF.length)return`<div class="msg ok">✅ გადაფარვა არ არის ${pb}</div>`;
  return`<div class="box" style="border:2px solid var(--warn);margin-bottom:14px;padding:14px"><b class="over">⚠️ ჯავშნების გადაფარვა (${CF.length})</b>`+CF.map(x=>`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>${esc(x.c.icon||"")} ${esc(x.c.name)}</b><div class="over">${fd(x.from)} → ${fd(x.to)} · ${days(x.from,x.to)} ღამე ემთხვევა</div><div class="meta">${cfLink(x.a)}<br>${cfLink(x.b)}</div></div>`).join("")+pb+`</div>`;
 }
@@ -271,7 +276,7 @@ function vHome(){
  const up=S.bk.filter(x=>x.status!=="cancelled"&&x.out>=today).sort((a,b)=>a.in.localeCompare(b.in)).slice(0,5);
  const tk=S.tk.filter(t=>!t.done).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")).slice(0,5);
  const NC=conflicts().filter(x=>x.to>=today).length;
-  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<div class="qgrid"><button class="btn" onclick="fBk()">➕ ჯავშანი</button><button class="btn wd" onclick="fEx()">💸 ხარჯი</button><button class="btn alt" onclick="fTk()">✅ დავალება</button><button class="btn alt" onclick="S.tab='bk';S.bf='unpaid';renderAdmin(1);scrollTo(0,0)">💰 გადაუხდელი</button><button class="btn alt" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 პერიოდები</button><button class="btn alt" onclick="S.tab='more';S.sub='cal';renderAdmin(1)">🗓️ კალენდარი</button></div><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
+  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<div class="qgrid"><button class="btn" onclick="fBk()">➕ ჯავშანი</button><button class="btn wd" onclick="fEx()">💸 ხარჯი</button><button class="btn alt" onclick="fTk()">✅ დავალება</button><button class="btn alt" onclick="S.tab='bk';S.bf='unpaid';renderAdmin(1);scrollTo(0,0)">💰 გადაუხდელი</button><button class="btn alt" onclick="S.tab='more';S.sub='sx';renderAdmin(1)">🔀 ერთდროული</button><button class="btn alt" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 პერიოდები</button><button class="btn alt" onclick="S.tab='more';S.sub='cal';renderAdmin(1)">🗓️ კალენდარი</button></div><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
  <div class="stats"><div class="stat">შემოსავალი<b>${money(inc)}</b></div><div class="stat">მიღებული<b>${money(sm(B,x=>+x.paid||0))}</b></div><div class="stat">დარჩენილი გადასახდელი<b>${money(sm(B,x=>Math.max(0,(+x.total||0)-(+x.paid||0))))}</b></div><div class="stat">ხარჯები<b>${money(exp)}</b></div><div class="stat">მოგება<b>${money(inc-exp)}</b></div><div class="stat">ჯავშნები<b>${B.length}</b></div><div class="stat">ღამეები<b>${sm(B,x=>days(x.in,x.out))}</b></div></div>
  <div class="ov"><table style="min-width:420px"><tr><th>კოტეჯი</th><th>ჯავშ.</th><th>ღამე</th><th>შემოს.</th><th>ხარჯი</th></tr>${rows}</table></div>
  <h3 style="margin-top:22px">უახლოესი ჯავშნები</h3>${up.map(bCard).join("")||'<p class="meta">არაფერია</p>'}
@@ -290,12 +295,31 @@ function vTk(){
  const l=[...S.tk].sort((a,b)=>(a.done-b.done)||(a.due||"9").localeCompare(b.due||"9"));
  return(l.map(tCard).join("")||'<p class="meta">დავალებები არ არის</p>')+`<button class="fab" onclick="fTk()">+</button>`;
 }
+const bkOn=(k,c)=>S.bk.filter(x=>active(x)&&x.in<=k&&k<x.out&&(!c||x.cot===c)).sort((p,q)=>S.cots.findIndex(z=>z.id===p.cot)-S.cots.findIndex(z=>z.id===q.cot));
+const cotTag=x=>`<div class="meta" style="margin:8px 0 2px"><b>${esc(cot(x.cot).icon||"")} ${esc(cot(x.cot).name)}</b></div>`;
+function calD(k){const e=$("#calinfo");if(!e)return;const L=bkOn(k,S.cc==="all"?null:S.cc);
+ e.innerHTML=`<h3>${fd(k)}</h3>`+(L.map(x=>cotTag(x)+pLine(x)).join("")||'<p class="meta">ამ დღეს დაკავებული არ არის</p>')}
 function tCal(){
- const[y,m]=S.cm.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1)),dim=new Date(Date.UTC(y,m,0)).getUTCDate(),off=(first.getUTCDay()+6)%7;
+ const[y,m]=S.cm.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1)),dim=new Date(Date.UTC(y,m,0)).getUTCDate(),off=(first.getUTCDay()+6)%7,all=S.cc==="all";
+ const sh=n=>new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);
  let h=["ორშ","სამ","ოთხ","ხუთ","პარ","შაბ","კვ"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(off);
- for(let d=1;d<=dim;d++){const k=`${S.cm}-${String(d).padStart(2,"0")}`,bk=S.bk.find(x=>x.cot===S.cc&&active(x)&&x.in<=k&&k<x.out);h+=`<div class="${bk?(bk.status==="confirmed"?"b":"p"):""}" ${bk?`onclick="calI('${bk.id}')"`:""}>${d}</div>`}
- return`<div class="row" style="max-width:520px"><label>კოტეჯი<select onchange="S.cc=this.value;renderAdmin(1)">${S.cots.map(c=>`<option value="${esc(c.id)}" ${c.id===S.cc?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label><label>თვე<input type="month" value="${S.cm}" onchange="S.cm=this.value||S.cm;renderAdmin(1)"></label></div>
- <p class="meta">ყავისფერი – დადასტურებული, ყვითელი – მოლოდინში. სახელის სანახავად დააჭირე დღეს.</p><div class="cal">${h}</div><div id="calinfo" style="margin-top:12px"></div>`;
+ for(let d=1;d<=dim;d++){const k=`${S.cm}-${String(d).padStart(2,"0")}`,L=bkOn(k,all?null:S.cc),multi=new Set(L.map(x=>x.cot)).size>1;
+  h+=`<div class="d${multi?" m":""}${k===today?" t":""}" onclick="calD('${k}')"><span>${d}</span><span>${L.map(x=>`<i style="${x.status==="confirmed"?"":"opacity:.45"}">${esc(cot(x.cot).icon||"•")}</i>`).join("")}</span></div>`}
+ return`<div class="row" style="max-width:640px"><label>კოტეჯი<select onchange="S.cc=this.value;renderAdmin(1)"><option value="all"${all?" selected":""}>ყველა კოტეჯი</option>${S.cots.map(c=>`<option value="${esc(c.id)}" ${c.id===S.cc?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label><label>თვე<input type="month" value="${S.cm}" onchange="S.cm=this.value||S.cm;renderAdmin(1)"></label></div>
+ <div class="acts" style="max-width:640px;margin:4px 0 10px;align-items:center"><button class="btn alt sm" onclick="S.cm='${sh(-1)}';renderAdmin(1)">◀</button><b style="flex:1;text-align:center">${MO[m-1]} ${y}</b><button class="btn alt sm" onclick="S.cm='${sh(1)}';renderAdmin(1)">▶</button></div>
+ <div class="chips">${S.cots.map(c=>`<span class="st confirmed" style="font-size:13px">${esc(c.icon)} ${esc(c.name)}</span>`).join("")}</div>
+ <div class="cal">${h}</div><p class="meta">ხატულა = იმ დღეს დაკავებული კოტეჯი (გამჭვირვალე – მოლოდინშია). მონიშნული ჩარჩო = ერთ დღეს რამდენიმე კოტეჯია დაკავებული. გასვლის დღე არ ითვლება. დააჭირე დღეს დეტალებისთვის.</p><div id="calinfo" style="margin-top:12px"></div>`;
+}
+function tSx(){
+ const all=S.sf==="all",A=S.bk.filter(x=>active(x)&&x.in&&x.out&&x.out>x.in&&(all||x.out>=today)),R=[];
+ if(A.length){
+  const a=A.reduce((p,x)=>x.in<p?x.in:p,A[0].in),b=A.reduce((p,x)=>x.out>p?x.out:p,A[0].out),n=Math.min(days(a,b),1500);let cur=null;
+  for(let i=0;i<n;i++){const k=iso(U(a)+i*864e5),L=A.filter(x=>x.in<=k&&k<x.out),key=L.map(x=>x.id).sort().join(",");
+   if(new Set(L.map(x=>x.cot)).size>1&&(all||k>=today)){const nx=iso(U(k)+864e5);if(cur&&cur.key===key&&cur.end===k)cur.end=nx;else{cur={key,from:k,end:nx,L};R.push(cur)}}else cur=null}
+ }
+ const nd=sm(R,r=>days(r.from,r.end));
+ return`<h2>🔀 ერთდროული ჯავშნები</h2><p class="meta">პერიოდები, როცა ერთდროულად რამდენიმე <b>სხვადასხვა</b> კოტეჯია დაკავებული.</p><div class="chips"><select onchange="S.sf=this.value;renderAdmin(1)"><option value="up"${all?"":" selected"}>მომავალი და მიმდინარე</option><option value="all"${all?" selected":""}>ყველა (წარსულიც)</option></select></div>`+
+ (R.length?`<div class="stat" style="margin-bottom:12px">პერიოდები: ${R.length} · დღეები: ${nd}</div>`+R.map(r=>{const cs=[...new Set(r.L.map(x=>x.cot))];return`<div class="box" style="margin-bottom:12px;padding:14px"><b>${fd(r.from)} → ${fd(r.end)}</b> <span class="meta">· ${days(r.from,r.end)} ღამე</span><div class="tags">${cs.map(c=>`<span>${esc(cot(c).icon)} ${esc(cot(c).name)}</span>`).join("")}</div>${[...r.L].sort((p,q)=>S.cots.findIndex(z=>z.id===p.cot)-S.cots.findIndex(z=>z.id===q.cot)).map(x=>cotTag(x)+pLine(x)).join("")}</div>`}).join(""):`<div class="msg ok">ერთდროული ჯავშნები არ არის</div>`);
 }
 function tCf(){
  return S.cots.map((c,i)=>`<div class="box" style="margin-bottom:16px"><h3>${esc(c.name)}</h3>
@@ -381,10 +405,10 @@ function tPr(){
 }
 /* ---------- shell ---------- */
 const NAV=[["home","🏠","მთავარი"],["bk","📅","ჯავშნები"],["ex","💸","ხარჯები"],["tk","✅","დავალებები"],["more","⚙️","მეტი"]];
-const MORE=[["pr","📆 დაკავებული პერიოდები"],["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
+const MORE=[["pr","📆 დაკავებული პერიოდები"],["sx","🔀 ერთდროული ჯავშნები (რამდენიმე კოტეჯი)"],["cal","🗓️ კალენდარი"],["cf","🏡 კოტეჯები და ფასები"],["md","🖼️ ფოტო / ვიდეო"],["ct","📞 საკონტაქტო და Viber/WhatsApp"],["xl","📊 Excel რეპორტი"],["ad","👤 ადმინები"]];
 function vMore(){
  if(!S.sub){const NC=conflicts().filter(x=>x.to>=today).length;return (S.local?MORE:MORE.concat([["mg","☁️ ლოკალური მონაცემების გადატანა ონლაინ ბაზაში"]])).map(([k,l])=>`<button class="btn alt mi" onclick="S.sub='${k}';renderAdmin(1)">${l}${k==="pr"&&NC?` <span class="over">⚠️ გადაფარვა: ${NC}</span>`:""}</button>`).join("");}
- return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({pr:tPr,cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
+ return`<button class="btn alt sm" onclick="S.sub=null;renderAdmin(1)">← უკან</button><div style="height:12px"></div>`+({pr:tPr,sx:tSx,cal:tCal,cf:tCf,md:tMd,ct:tCt,xl:tXl,ad:tAd,mg:tMg})[S.sub]();
 }
 function renderAdmin(force){
  if(!S.ok)return;
