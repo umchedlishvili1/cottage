@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d5a3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pao's Cottage – რაჭა, შაორის ტბა</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Georgian:wght@500;700&family=Noto+Sans+Georgian:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +74,47 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 .vb{background:#7360f2!important}.wa{background:#25a244!important}
 .over{color:var(--warn);font-weight:600}.done{opacity:.5;text-decoration:line-through}
 #panel{padding-bottom:100px}
+/* ===== mobile / v6 ===== */
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,.btn,.it,.nav button,.qb,.pay{touch-action:manipulation}
+input,select,textarea{font-size:16px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--green);flex:none}
+label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-weight:600}
+.sheet{padding-bottom:0}
+.sheet .acts{position:sticky;bottom:0;background:var(--card);padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));margin-top:8px;border-top:1px solid var(--line)}
+.qa{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.pay{display:flex!important;align-items:center;gap:10px;margin:0!important;padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;font-weight:600;color:var(--ink)!important;flex:1;min-width:170px;cursor:pointer;background:var(--bg)}
+.pay.on{border-color:var(--green);color:var(--green)!important;background:#2f6f3f18}
+.qb{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-decoration:none;font-size:20px}
+.qb.wa{background:#25a24422}.qb.vb{background:#7360f222}
+.okc{color:var(--green);font-weight:600}
+.it.paid{border-color:#2f6f3f66}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.qgrid .btn{text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center}
+.kb{display:none}
+@media (hover:hover) and (pointer:fine){.kb{display:block;margin-bottom:10px;font-size:13px}}
+.pbar{display:none}
+.cal div{padding:11px 0}
+.cal .b,.cal .p{cursor:pointer}
+@media(max-width:640px){
+ .wrap{padding:0 14px}
+ .hero{padding:56px 14px 44px}
+ section{padding:30px 0}
+ .cta{flex-direction:column}.cta .btn{width:100%;text-align:center}
+ .btn{padding:13px 18px}.btn.sm{padding:10px 14px;font-size:14px;min-height:40px}
+ .grid{grid-template-columns:1fr}
+ .gal{grid-template-columns:1fr 1fr}
+ .stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:12px}.stat b{font-size:20px}
+ .box{padding:16px}
+ .sheet{max-height:94vh;max-height:94dvh;border-radius:16px 16px 0 0}
+ .sheet .acts .btn{flex:1;text-align:center}
+ .top h2{font-size:20px}
+ .tabs button{flex:1}
+ footer{padding-bottom:90px}
+ .pbar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+ .pbar .btn{flex:1;padding:12px 4px;font-size:14px;text-align:center;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -86,7 +130,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 <section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div class="gal" id="gal"></div></section>
 <section><h2>დაჯავშნა და კონტაქტი</h2><div class="box" id="ct" style="text-align:center"></div></section>
 </div>
-<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 5</span></footer>
+<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 6</span></footer><div class="pbar" id="pbar"></div>
 </div>
 <div id="adm" class="hide"><div class="wrap">
 <div id="login" class="box" style="max-width:380px;margin:70px auto">
@@ -102,6 +146,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 <div id="panel" class="hide">
  <div class="top"><h2 style="margin:0">🌲 ადმინ პანელი</h2><div><a class="btn alt sm" href="#">საიტი</a> <button class="btn red sm" id="lo">გასვლა</button></div></div>
  <div id="lm" class="msg err hide">⚠️ ლოკალური რეჟიმი: მონაცემები ინახება მხოლოდ ამ მოწყობილობის ბრაუზერში. სხვა ტელეფონზე ან კომპიუტერზე არ გამოჩნდება.</div>
+ <div class="kb meta">⌨️ N ჯავშანი · E ხარჯი · T დავალება · U გადაუხდელი · 1–5 გვერდები · Esc დახურვა</div>
  <div id="tab"></div>
  <nav class="nav" id="nav"></nav>
 </div>
@@ -150,7 +195,7 @@ function mediaEl(m){
 function renderPublic(){
  const n=num(),s=site(),wa=`https://wa.me/${n}`,vb=`viber://chat?number=%2B${n}`;
  const btns=`<a class="btn wa" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="btn vb" href="${vb}">📱 Viber</a><a class="btn wd" href="tel:+${n}">📞 დარეკვა</a>`;
- $("#hb").innerHTML=btns;
+ $("#hb").innerHTML=btns;$("#pbar").innerHTML=btns;
  $("#ct").innerHTML=`<p>დაჯავშნისთვის ან კითხვებისთვის მოგვწერე ერთი დაჭერით:</p><div class="cta">${btns}</div><p class="meta" style="margin-top:18px">📞 ${esc(s.phone)}${s.phones?" · "+esc(s.phones):""}<br>✉️ <a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p>`;
  $("#cards").innerHTML=S.cots.map(c=>`<div class="card"><div class="pic" style="background:${IMG[c.id]?`url(${IMG[c.id]}) center/cover`:esc(c.color)};height:190px"></div><div class="cb">
  <h3>${esc(c.name)}</h3>${+c.minN>1?`<div class="meta">მინიმალური ვადა: ${esc(c.minN)} ღამე</div>`:""}
@@ -162,12 +207,12 @@ function renderPublic(){
  $("#galS").classList.toggle("hide",!md.length);$("#gal").innerHTML=md.map(m=>`<div class="g">${mediaEl(m)}</div>`).join("");
 }
 /* ---------- forms ---------- */
-function closeF(){$("#modal").classList.add("hide");$("#modal").innerHTML=""}
+function closeF(){$("#modal").classList.add("hide");$("#modal").innerHTML="";document.body.style.overflow=""}
 function form(title,fields,v,save,del){
  const m=$("#modal");
- m.innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(([k,l,t,o])=>`<label>${l}${t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${String(v[k]??"")===String(a)?" selected":""}>${esc(b)}</option>`).join("")}</select>`:t==="area"?`<textarea id="f_${k}" rows="2">${esc(v[k]||"")}</textarea>`:`<input id="f_${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} value="${esc(v[k]??"")}">`}</label>`).join("")}<div id="fe"></div><div class="acts"><button class="btn" id="fs_">შენახვა</button><button class="btn alt" onclick="closeF()">გაუქმება</button>${del?'<button class="btn red" id="fd_">წაშლა</button>':""}</div></div>`;
- m.classList.remove("hide");
- $("#fs_").onclick=async()=>{const o={};fields.forEach(([k,,t])=>{const x=$("#f_"+k).value;o[k]=t==="number"?(x===""?0:+x):x});
+ m.innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(([k,l,t,o])=>`<label>${l}${t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${String(v[k]??"")===String(a)?" selected":""}>${esc(b)}</option>`).join("")}</select>`:t==="chk"?`<input id="f_${k}" type="checkbox"${v[k]?" checked":""}>`:t==="area"?`<textarea id="f_${k}" rows="2">${esc(v[k]||"")}</textarea>`:`<input id="f_${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} value="${esc(v[k]??"")}">`}</label>`).join("")}<div id="fe"></div><div class="acts"><button class="btn" id="fs_">შენახვა</button><button class="btn alt" onclick="closeF()">გაუქმება</button>${del?'<button class="btn red" id="fd_">წაშლა</button>':""}</div></div>`;
+ m.classList.remove("hide");document.body.style.overflow="hidden";
+ $("#fs_").onclick=async()=>{const o={};fields.forEach(([k,,t])=>{const x=$("#f_"+k).value;o[k]=t==="chk"?$("#f_"+k).checked:t==="number"?(x===""?0:+x):x});
   try{const er=await save(o);if(er)$("#fe").innerHTML=`<div class="msg err">${esc(er)}</div>`;else closeF()}catch(e){$("#fe").innerHTML=`<div class="msg err">შეცდომა: ${esc(e.code||e.message)}</div>`}};
  if(del)$("#fd_").onclick=async()=>{if(confirm("წავშალო?")){await del();closeF()}};
 }
@@ -175,13 +220,19 @@ const cotOpts=g=>(g?[["","ზოგადი"]]:[]).concat(S.cots.map(c=>[c.id,c
 const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
 function fBk(id){
  const x=S.bk.find(y=>y.id===id)||{cot:S.cots[0].id,in:today,out:"",guests:2,status:"confirmed",total:"",paid:""};
- form(id?"ჯავშნის რედაქტირება":"ახალი ჯავშანი",[["cot","კოტეჯი","select",cotOpts()],["in","შესვლა","date"],["out","გასვლა","date"],["guests","სტუმრების რაოდენობა","number"],["total","ჯამური ფასი ₾","number"],["paid","მიღებული ავანსი ₾","number"],["name","სტუმრის სახელი","text"],["phone","ტელეფონი","tel"],["status","სტატუსი","select",Object.entries(ST)],["note","კომენტარი","area"]],x,
+ form(id?"ჯავშნის რედაქტირება":"ახალი ჯავშანი",[["cot","კოტეჯი","select",cotOpts()],["in","შესვლა","date"],["out","გასვლა","date"],["guests","სტუმრების რაოდენობა","number"],["total","ჯამური ფასი ₾","number"],["paid","მიღებული ავანსი ₾","number"],["full","✅ სრულად გადახდილია (თანხა = ჯამური ფასი)","chk"],["name","სტუმრის სახელი","text"],["phone","ტელეფონი","tel"],["status","სტატუსი","select",Object.entries(ST)],["note","კომენტარი","area"]],{...x,full:x.full||full(x)},
  async o=>{if(!o.in||!o.out||o.out<=o.in)return"არასწორი თარიღები";
+  if(o.full&&!(o.total>0))return"ჯერ მიუთითე ჯამური ფასი";
+  o.prevPaid=+$("#f_paid").dataset.prev||0;if(o.full)o.paid=o.total;
   if(S.bk.some(y=>y.id!==id&&y.cot===o.cot&&y.status!=="cancelled"&&y.in<o.out&&y.out>o.in)&&!confirm("ეს თარიღები სხვა ჯავშანს გადაფარავს. მაინც შევინახო?"))return"გაუქმდა";
   const b=id||nid("b");await S.db.doc("bookings/"+b).set({...x,...o,id:b,created:x.created||Date.now()})},
  id&&(()=>S.db.doc("bookings/"+id).delete()));
  const t=$("#f_total");if(id)t.dataset.m=1;t.oninput=()=>t.dataset.m=1;
  ["cot","in","out"].forEach(k=>$("#f_"+k).onchange=()=>{const a=$("#f_in").value,b=$("#f_out").value;if(a&&b&&b>a&&!t.dataset.m)t.value=calc($("#f_cot").value,a,b).total});
+ const pf=$("#f_paid"),fl=$("#f_full");pf.dataset.prev=x.full?(x.prevPaid||0):(full(x)?0:(x.paid||""));
+ const lock=()=>{if(fl.checked){pf.value=t.value||0;pf.readOnly=true}else pf.readOnly=false};
+ fl.onchange=()=>{if(fl.checked){pf.dataset.prev=pf.value;lock()}else{lock();pf.value=pf.dataset.prev||""}};
+ t.addEventListener("input",lock);["cot","in","out"].forEach(k=>$("#f_"+k).addEventListener("change",lock));if(fl.checked)lock();
 }
 function fEx(id){
  const x=S.ex.find(y=>y.id===id)||{date:today,cot:"",cat:CATS[0]};
@@ -196,7 +247,15 @@ function fTk(id){
 const togT=(id,v)=>S.db.doc("tasks/"+id).update({done:v});
 function fSite(){const s=site();form("საკონტაქტო ინფორმაცია",[["phone","Viber/WhatsApp ნომერი (მაგ. 592470033)","tel"],["phones","სხვა ნომრები (ტექსტად)","text"],["email","ელფოსტა","email"]],s,async o=>{if(o.phone.replace(/\D/g,"").length<9)return"არასწორი ნომერი";await S.db.doc("cfg/site").set(o)})}
 /* ---------- views ---------- */
-const bCard=x=>{const c=cot(x.cot),d=(+x.total||0)-(+x.paid||0);return`<div class="it" style="border-left:5px solid ${esc(c.color)}" onclick="fBk('${x.id}')"><div class="r"><b>${esc(c.name)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div>${fd(x.in)} → ${fd(x.out)} · ${days(x.in,x.out)} ღამე · 👥 ${esc(x.guests)}</div><div><b>${money(x.total)}</b> <span class="meta">მიღებული ${money(x.paid||0)}${d>0?` · <span class="over">დარჩა ${money(d)}</span>`:""}</span></div><div>${esc(x.name)} ${x.phone?`<a href="tel:${esc(x.phone)}" onclick="event.stopPropagation()">📞 ${esc(x.phone)}</a>`:""}</div>${x.note?`<div class="meta">💬 ${esc(x.note)}</div>`:""}</div>`};
+const full=x=>(+x.total||0)>0&&(+x.paid||0)>=(+x.total||0);
+const wnum=p=>{const d=String(p||"").replace(/\D/g,"");return d.length===9?"995"+d:d};
+async function togPaid(id,v){
+ const x=S.bk.find(y=>y.id===id);if(!x)return;const t=+x.total||0,p=+x.prevPaid||0;
+ const o=v?{paid:t,full:true,prevPaid:x.full?p:(+x.paid||0)}:{paid:p<t?p:0,full:false};
+ try{await S.db.doc("bookings/"+id).update(o)}catch(e){alert("შეცდომა: "+(e.code||e.message));renderAdmin(1)}
+}
+function calI(id){const x=S.bk.find(y=>y.id===id);const e=$("#calinfo");if(e)e.innerHTML=x?pLine(x):""}
+const bCard=x=>{const c=cot(x.cot),t=+x.total||0,d=t-(+x.paid||0),f=full(x),wn=wnum(x.phone);return`<div class="it${f?" paid":""}" style="border-left:5px solid ${esc(c.color)}" onclick="fBk('${x.id}')"><div class="r"><b>${esc(c.name)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div>${fd(x.in)} → ${fd(x.out)} · ${days(x.in,x.out)} ღამე · 👥 ${esc(x.guests)}</div><div><b>${money(x.total)}</b> <span class="meta">${f?'<span class="okc">✅ სრულად გადახდილია</span>':`მიღებული ${money(x.paid||0)}${d>0?` · <span class="over">დარჩა ${money(d)}</span>`:""}`}</span></div><div>${esc(x.name)}${x.phone?` <span class="meta">· ${esc(x.phone)}</span>`:""}</div>${x.note?`<div class="meta">💬 ${esc(x.note)}</div>`:""}<div class="qa" onclick="event.stopPropagation()"><label class="pay${f?" on":""}"><input type="checkbox" ${f?"checked":""} ${t>0?"":"disabled"} onchange="togPaid('${x.id}',this.checked)"> სრულად გადახდილი</label>${x.phone?`<a class="qb" href="tel:${esc(x.phone)}" aria-label="დარეკვა">📞</a><a class="qb wa" href="https://wa.me/${wn}" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a><a class="qb vb" href="viber://chat?number=%2B${wn}" aria-label="Viber">📱</a>`:""}</div></div>`};
 const tCard=t=>`<div class="it" onclick="fTk('${t.id}')"><div class="r"><span class="${t.done?"done":""}"><input type="checkbox" style="width:auto" ${t.done?"checked":""} onclick="event.stopPropagation();togT('${t.id}',this.checked)"> <b>${esc(t.text)}</b></span><span class="${t.due&&t.due<today&&!t.done?"over":"meta"}">${fd(t.due)}</span></div>${t.cot?`<div class="meta">${esc(cot(t.cot).name)}</div>`:""}${t.note?`<div class="meta">💬 ${esc(t.note)}</div>`:""}</div>`;
 const per=d=>S.per==="all"||(S.per==="y"?d.slice(0,4)===today.slice(0,4):d.slice(0,7)===today.slice(0,7));
 function vHome(){
@@ -205,16 +264,16 @@ function vHome(){
  const up=S.bk.filter(x=>x.status!=="cancelled"&&x.out>=today).sort((a,b)=>a.in.localeCompare(b.in)).slice(0,5);
  const tk=S.tk.filter(t=>!t.done).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")).slice(0,5);
  const NC=conflicts().filter(x=>x.to>=today).length;
-  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<button class="btn alt sm" style="margin-bottom:10px" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 დაკავებული პერიოდები</button><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
- <div class="stats"><div class="stat">შემოსავალი<b>${money(inc)}</b></div><div class="stat">მიღებული<b>${money(sm(B,x=>+x.paid||0))}</b></div><div class="stat">ხარჯები<b>${money(exp)}</b></div><div class="stat">მოგება<b>${money(inc-exp)}</b></div><div class="stat">ჯავშნები<b>${B.length}</b></div><div class="stat">ღამეები<b>${sm(B,x=>days(x.in,x.out))}</b></div></div>
+  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<div class="qgrid"><button class="btn" onclick="fBk()">➕ ჯავშანი</button><button class="btn wd" onclick="fEx()">💸 ხარჯი</button><button class="btn alt" onclick="fTk()">✅ დავალება</button><button class="btn alt" onclick="S.tab='bk';S.bf='unpaid';renderAdmin(1);scrollTo(0,0)">💰 გადაუხდელი</button><button class="btn alt" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 პერიოდები</button><button class="btn alt" onclick="S.tab='more';S.sub='cal';renderAdmin(1)">🗓️ კალენდარი</button></div><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
+ <div class="stats"><div class="stat">შემოსავალი<b>${money(inc)}</b></div><div class="stat">მიღებული<b>${money(sm(B,x=>+x.paid||0))}</b></div><div class="stat">დარჩენილი გადასახდელი<b>${money(sm(B,x=>Math.max(0,(+x.total||0)-(+x.paid||0))))}</b></div><div class="stat">ხარჯები<b>${money(exp)}</b></div><div class="stat">მოგება<b>${money(inc-exp)}</b></div><div class="stat">ჯავშნები<b>${B.length}</b></div><div class="stat">ღამეები<b>${sm(B,x=>days(x.in,x.out))}</b></div></div>
  <div class="ov"><table style="min-width:420px"><tr><th>კოტეჯი</th><th>ჯავშ.</th><th>ღამე</th><th>შემოს.</th><th>ხარჯი</th></tr>${rows}</table></div>
  <h3 style="margin-top:22px">უახლოესი ჯავშნები</h3>${up.map(bCard).join("")||'<p class="meta">არაფერია</p>'}
  <h3>გასაკეთებელი</h3>${tk.map(tCard).join("")||'<p class="meta">დავალებები არ არის</p>'}`;
 }
 function vBk(){
- let l=S.bk.filter(x=>(S.cf==="all"||x.cot===S.cf)&&(S.bf==="all"||(S.bf==="up"?x.out>=today:x.out<today)));
+ let l=S.bk.filter(x=>(S.cf==="all"||x.cot===S.cf)&&(S.bf==="all"||(S.bf==="unpaid"?(x.status!=="cancelled"&&(+x.total||0)>(+x.paid||0)):(S.bf==="up"?x.out>=today:x.out<today))));
  l.sort((a,b)=>S.bf==="past"?b.in.localeCompare(a.in):a.in.localeCompare(b.in));
- return`<div class="chips"><select onchange="S.cf=this.value;renderAdmin(1)"><option value="all">ყველა კოტეჯი</option>${S.cots.map(c=>`<option value="${esc(c.id)}"${S.cf===c.id?" selected":""}>${esc(c.name)}</option>`).join("")}</select><select onchange="S.bf=this.value;renderAdmin(1)"><option value="up"${S.bf==="up"?" selected":""}>მომავალი</option><option value="past"${S.bf==="past"?" selected":""}>წარსული</option><option value="all"${S.bf==="all"?" selected":""}>ყველა</option></select></div>${l.map(bCard).join("")||'<p class="meta">ჯავშნები არ არის</p>'}<button class="fab" onclick="fBk()">+</button>`;
+ return`<div class="chips"><select onchange="S.cf=this.value;renderAdmin(1)"><option value="all">ყველა კოტეჯი</option>${S.cots.map(c=>`<option value="${esc(c.id)}"${S.cf===c.id?" selected":""}>${esc(c.name)}</option>`).join("")}</select><select onchange="S.bf=this.value;renderAdmin(1)"><option value="up"${S.bf==="up"?" selected":""}>მომავალი</option><option value="past"${S.bf==="past"?" selected":""}>წარსული</option><option value="unpaid"${S.bf==="unpaid"?" selected":""}>💰 გადაუხდელი</option><option value="all"${S.bf==="all"?" selected":""}>ყველა</option></select></div>${l.map(bCard).join("")||'<p class="meta">ჯავშნები არ არის</p>'}<button class="fab" onclick="fBk()">+</button>`;
 }
 function vEx(){
  const l=[...S.ex].sort((a,b)=>b.date.localeCompare(a.date));
@@ -227,9 +286,9 @@ function vTk(){
 function tCal(){
  const[y,m]=S.cm.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1)),dim=new Date(Date.UTC(y,m,0)).getUTCDate(),off=(first.getUTCDay()+6)%7;
  let h=["ორშ","სამ","ოთხ","ხუთ","პარ","შაბ","კვ"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(off);
- for(let d=1;d<=dim;d++){const k=`${S.cm}-${String(d).padStart(2,"0")}`,bk=S.bk.find(x=>x.cot===S.cc&&active(x)&&x.in<=k&&k<x.out);h+=`<div class="${bk?(bk.status==="confirmed"?"b":"p"):""}" title="${bk?esc(bk.name):""}">${d}</div>`}
+ for(let d=1;d<=dim;d++){const k=`${S.cm}-${String(d).padStart(2,"0")}`,bk=S.bk.find(x=>x.cot===S.cc&&active(x)&&x.in<=k&&k<x.out);h+=`<div class="${bk?(bk.status==="confirmed"?"b":"p"):""}" ${bk?`onclick="calI('${bk.id}')"`:""}>${d}</div>`}
  return`<div class="row" style="max-width:520px"><label>კოტეჯი<select onchange="S.cc=this.value;renderAdmin(1)">${S.cots.map(c=>`<option value="${esc(c.id)}" ${c.id===S.cc?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label><label>თვე<input type="month" value="${S.cm}" onchange="S.cm=this.value||S.cm;renderAdmin(1)"></label></div>
- <p class="meta">ყავისფერი – დადასტურებული, ყვითელი – მოლოდინში. სახელის სანახავად დააყოვნე კურსორი.</p><div class="cal">${h}</div>`;
+ <p class="meta">ყავისფერი – დადასტურებული, ყვითელი – მოლოდინში. სახელის სანახავად დააჭირე დღეს.</p><div class="cal">${h}</div><div id="calinfo" style="margin-top:12px"></div>`;
 }
 function tCf(){
  return S.cots.map((c,i)=>`<div class="box" style="margin-bottom:16px"><h3>${esc(c.name)}</h3>
@@ -300,48 +359,18 @@ function conflicts(){
  return r.sort((p,q)=>p.from.localeCompare(q.from));
 }
 const pLine=(x,bad)=>`<div class="it" style="border-left:5px solid ${bad?"var(--warn)":esc(cot(x.cot).color)}" onclick="fBk('${x.id}')"><div class="r"><b>${bad?"⚠️ ":""}${fd(x.in)} → ${fd(x.out)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div class="meta">${days(x.in,x.out)} ღამე · ${esc(x.name||"უსახელო")}${x.phone?" · 📞 "+esc(x.phone):""}</div></div>`;
-function overlaps(all){
- const A=S.bk.filter(x=>active(x)&&x.in&&x.out&&x.out>x.in);
- if(A.length<2)return[];
- let a=A.reduce((m,x)=>x.in<m?x.in:m,A[0].in);const b=A.reduce((m,x)=>x.out>m?x.out:m,A[0].out);
- if(!all&&a<today)a=today;
- const res=[],n=Math.min(days(a,b),1500);let cur=null;
- for(let i=0;i<n;i++){
-  const d=iso(U(a)+i*864e5),L=A.filter(x=>x.in<=d&&d<x.out),key=new Set(L.map(x=>x.cot)).size>=2?L.map(x=>x.id).sort().join():"",nx=iso(U(d)+864e5);
-  if(cur&&key&&cur.key===key)cur.to=nx;
-  else{if(cur)res.push(cur);cur=key?{key,from:d,to:nx,L}:null}
- }
- if(cur)res.push(cur);
- return res;
-}
-function pairs(all){
- const A=S.bk.filter(x=>active(x)&&x.in&&x.out&&x.out>x.in).sort((p,q)=>p.in.localeCompare(q.in)),r=[];
- for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){
-  const a=A[i],b=A[j];
-  if(b.in>=a.out)break;
-  if(a.cot===b.cot)continue;
-  const to=a.out<b.out?a.out:b.out;
-  if(!all&&to<today)continue;
-  r.push({a,b,from:b.in,to,full:a.in===b.in&&a.out===b.out});
- }
- return r.sort((p,q)=>p.from.localeCompare(q.from));
-}
 function tPr(){
  const all=S.pf==="all",A=conflicts(),CF=all?A:A.filter(x=>x.to>=today),bad=new Set();
  A.forEach(x=>{bad.add(x.a.id);bad.add(x.b.id)});
  const head=`<div class="chips"><select onchange="S.pf=this.value;renderAdmin(1)"><option value="up"${all?"":" selected"}>მომავალი და მიმდინარე</option><option value="all"${all?" selected":""}>ყველა (წარსულიც)</option></select></div>`;
  const cfH=CF.length
-  ?`<h3 class="over">⚠️ ერთი კოტეჯის ორმაგი დაჯავშნა (${CF.length})</h3>`+CF.map(x=>`<div class="box" style="border:2px solid var(--warn);margin-bottom:12px"><b>${esc(x.c.name)}</b><div class="over">გადაფარვა: ${fd(x.from)} → ${fd(x.to)} · ${days(x.from,x.to)} ღამე</div><div style="height:8px"></div>${pLine(x.a,1)}${pLine(x.b,1)}</div>`).join("")
-  :`<div class="msg ok">✅ ერთი კოტეჯი ორჯერ დაჯავშნილი არ არის</div>`;
- const OV=overlaps(all);
- const ovH=`<h3 style="margin-top:26px">🔁 გადაფარვა კოტეჯებს შორის</h3><p class="meta">თარიღები, როცა რამდენიმე კოტეჯი ერთდროულად არის დაკავებული.</p>`+(OV.length?OV.map(o=>`<div class="box" style="margin-bottom:12px"><b>${fd(o.from)} → ${fd(o.to)}</b> <span class="meta">· ${days(o.from,o.to)} ღამე · ${new Set(o.L.map(x=>x.cot)).size} კოტეჯი</span><div style="height:8px"></div>${o.L.map(x=>`<div style="margin:6px 0 2px"><b>${esc(cot(x.cot).icon||"")} ${esc(cot(x.cot).name)}</b></div>${pLine(x)}`).join("")}</div>`).join(""):`<div class="msg ok">ერთდროული დაკავება არ არის</div>`);
- const PR=pairs(all);
- const prH=`<h3 style="margin-top:26px">🔀 ჯავშნების თარიღების დამთხვევა</h3><p class="meta">სხვადასხვა კოტეჯის ჯავშნები, რომელთა თარიღები სრულად ან ნაწილობრივ ემთხვევა.</p>`+(PR.length?PR.map(o=>`<div class="box" style="margin-bottom:12px"><b>${esc(cot(o.a.cot).icon||"")} ${esc(cot(o.a.cot).name)} ↔ ${esc(cot(o.b.cot).icon||"")} ${esc(cot(o.b.cot).name)}</b><div class="meta" style="margin:4px 0 8px">საერთო თარიღები: <b>${fd(o.from)} → ${fd(o.to)}</b> · ${days(o.from,o.to)} ღამე · ${o.full?"თარიღები სრულად ემთხვევა":"ნაწილობრივ ემთხვევა"}</div>${pLine(o.a)}${pLine(o.b)}</div>`).join(""):`<div class="msg ok">დამთხვევა არ არის</div>`);
+  ?`<h3 class="over">⚠️ გადაფარვები (${CF.length})</h3>`+CF.map(x=>`<div class="box" style="border:2px solid var(--warn);margin-bottom:12px"><b>${esc(x.c.name)}</b><div class="over">გადაფარვა: ${fd(x.from)} → ${fd(x.to)} · ${days(x.from,x.to)} ღამე</div><div style="height:8px"></div>${pLine(x.a,1)}${pLine(x.b,1)}</div>`).join("")
+  :`<div class="msg ok">✅ გადაფარვა არ არის</div>`;
  const blk=S.cots.map(c=>{
   const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&(all||x.out>=today)).sort((a,b)=>a.in.localeCompare(b.in));
   return`<h3 style="margin-top:22px">${esc(c.icon)} ${esc(c.name)} <span class="meta">(${l.length})</span></h3>`+(l.map(x=>pLine(x,bad.has(x.id))).join("")||'<p class="meta">დაკავებული პერიოდი არ არის</p>');
  }).join("");
- return head+cfH+ovH+prH+`<h2 style="margin-top:26px">📆 დაკავებული პერიოდები</h2><p class="meta">გაუქმებული ჯავშნები აქ არ ჩანს. დააჭირე ჯავშანს რედაქტირებისთვის.</p>`+blk;
+ return head+cfH+`<h2 style="margin-top:26px">📆 დაკავებული პერიოდები</h2><p class="meta">გაუქმებული ჯავშნები აქ არ ჩანს. დააჭირე ჯავშანს რედაქტირებისთვის.</p>`+blk;
 }
 /* ---------- shell ---------- */
 const NAV=[["home","🏠","მთავარი"],["bk","📅","ჯავშნები"],["ex","💸","ხარჯები"],["tk","✅","დავალებები"],["more","⚙️","მეტი"]];
@@ -353,7 +382,7 @@ function vMore(){
 function renderAdmin(force){
  if(!S.ok)return;
  const NC=conflicts().filter(x=>x.to>=today).length;$("#nav").innerHTML=NAV.map(([k,i,l])=>`<button class="${S.tab===k?"on":""}" onclick="S.tab='${k}';S.sub=null;renderAdmin(1);scrollTo(0,0)"><span>${k==="more"&&NC?"⚠️":i}</span>${l}</button>`).join("");
- const ae=document.activeElement;if(!force&&ae&&$("#tab").contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
+ const ae=document.activeElement;if(!force&&ae&&$("#tab").contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=="checkbox")return;
  $("#tab").innerHTML=({home:vHome,bk:vBk,ex:vEx,tk:vTk,more:vMore})[S.tab]();
 }
 const AE=e=>{const c=e&&e.code||"";
@@ -441,6 +470,17 @@ function localAuth(){
   onAuthStateChanged(f){cbs.push(f);try{const s=sessionStorage.getItem("paos_s");if(s&&us()[s])A.currentUser={uid:s}}catch(e){}f(A.currentUser)}};
  return A;
 }
+addEventListener("keydown",e=>{
+ if(e.key==="Escape"){closeF();return}
+ if(!S.ok||location.hash!=="#admin"||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(!$("#modal").classList.contains("hide")||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))return;
+ const k=e.key.toLowerCase(),t={1:"home",2:"bk",3:"ex",4:"tk",5:"more"}[k];
+ if(t){S.tab=t;S.sub=null;renderAdmin(1);scrollTo(0,0)}
+ else if(k==="n")fBk();else if(k==="e")fEx();else if(k==="t")fTk();
+ else if(k==="u"){S.tab="bk";S.bf="unpaid";renderAdmin(1);scrollTo(0,0)}
+ else return;
+ e.preventDefault();
+});
 renderPublic();route();
 (()=>{
  const okCfg=CFG&&CFG.apiKey!=="YOUR_API_KEY"&&!String(CFG.projectId).includes("YOUR_")&&typeof firebase!=="undefined";
