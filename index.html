@@ -86,7 +86,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 <section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div class="gal" id="gal"></div></section>
 <section><h2>დაჯავშნა და კონტაქტი</h2><div class="box" id="ct" style="text-align:center"></div></section>
 </div>
-<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a></footer>
+<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 3</span></footer>
 </div>
 <div id="adm" class="hide"><div class="wrap">
 <div id="login" class="box" style="max-width:380px;margin:70px auto">
@@ -138,6 +138,7 @@ const days=(a,b)=>Math.round((U(b)-U(a))/864e5);
 const iso=t=>new Date(t).toISOString().slice(0,10);
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 const money=n=>Math.round(n).toLocaleString("ka-GE")+" ₾";
+const active=x=>x.status!=="cancelled";
 const cot=id=>S.cots.find(c=>c.id===id)||{name:"—",price:0,wprice:0,clean:0};
 function calc(id,a,b){const c=cot(id);let t=0,n=days(a,b);for(let i=0;i<n;i++){const w=new Date(U(a)+i*864e5).getUTCDay();t+=(w===5||w===6)?(+c.wprice||+c.price):+c.price}return{n,total:t+(+c.clean||0)}}
 
@@ -319,7 +320,6 @@ function route(){
  $("#login").classList.toggle("hide",S.ok);$("#panel").classList.toggle("hide",!S.ok);
  if(a&&S.ok)renderAdmin(1);
 }
-addEventListener("hashchange",route);
 addEventListener("hashchange",route);
 function localDB(){
  let D={};try{D=JSON.parse(localStorage.getItem("paos")||"{}")}catch(e){}
