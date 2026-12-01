@@ -86,7 +86,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 <section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div class="gal" id="gal"></div></section>
 <section><h2>დაჯავშნა და კონტაქტი</h2><div class="box" id="ct" style="text-align:center"></div></section>
 </div>
-<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 4</span></footer>
+<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 5</span></footer>
 </div>
 <div id="adm" class="hide"><div class="wrap">
 <div id="login" class="box" style="max-width:380px;margin:70px auto">
@@ -96,6 +96,7 @@ th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;verti
  <button class="btn" id="lbtn">შესვლა</button> <a class="btn alt" href="#">საიტი</a>
  <button class="btn wd hide" id="setup" style="margin-top:10px;width:100%">🔑 პირველი ადმინის შექმნა (ზემოთ ჩაწერილი სახელითა და პაროლით)</button>
  <div id="lmsg"></div>
+ <div id="mode" class="meta" style="margin-top:12px"></div>
 </div>
 <div id="panel" class="hide">
  <div class="top"><h2 style="margin:0">🌲 ადმინ პანელი</h2><div><a class="btn alt sm" href="#">საიტი</a> <button class="btn red sm" id="lo">გასვლა</button></div></div>
@@ -306,11 +307,19 @@ function renderAdmin(force){
  const ae=document.activeElement;if(!force&&ae&&$("#tab").contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
  $("#tab").innerHTML=({home:vHome,bk:vBk,ex:vEx,tk:vTk,more:vMore})[S.tab]();
 }
+const AE=e=>{const c=e&&e.code||"";
+ if(["auth/invalid-credential","auth/user-not-found","auth/wrong-password","auth/wrong","auth/invalid-login-credentials"].includes(c))return"არასწორი სახელი ან პაროლი. თუ ბაზა ახალია და ადმინი ჯერ არ შექმნილა, დააჭირე „🔑 პირველი ადმინის შექმნა“.";
+ if(c==="auth/operation-not-allowed")return"Firebase-ში არ არის ჩართული Email/Password: Authentication → Sign-in method → Email/Password → Enable.";
+ if(c==="auth/unauthorized-domain")return"Firebase → Authentication → Settings → Authorized domains-ში დაამატე: "+location.hostname;
+ if(c==="auth/network-request-failed")return"ქსელის შეცდომა. შეამოწმე ინტერნეტი.";
+ if(c==="auth/api-key-not-valid"||c==="auth/invalid-api-key")return"apiKey არასწორია. გადაამოწმე ჩასმული მონაცემები index.html-ში (const FB).";
+ if(c==="permission-denied")return"ბაზაზე წვდომა დაბლოკილია: Firestore → Rules-ში ჩასვი წესები და დააჭირე Publish.";
+ return"შეცდომა: "+(c||(e&&e.message)||e)};
 $("#lbtn").onclick=async()=>{
  const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`;
  if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
  try{await S.au.signInWithEmailAndPassword($("#lu").value.trim().toLowerCase()+"@paos.app",$("#lp").value);
-  setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს")},1500)}catch(e){m("არასწორი მონაცემები")}
+  setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს")},1500)}catch(e){m(AE(e))}
 };
 $("#lo").onclick=()=>S.au&&S.au.signOut();
 $("#setup").onclick=async()=>{
@@ -319,7 +328,7 @@ $("#setup").onclick=async()=>{
  if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6)return m("მომხმარებელი: ლათინური ასოები/ციფრები (მინ. 3), პაროლი: მინ. 6 სიმბოლო");
  try{const c=await S.au.createUserWithEmailAndPassword(u+"@paos.app",p);const b=S.db.batch();
   b.set(S.db.doc("cfg/owner"),{uid:c.user.uid});b.set(S.db.doc("admins/"+c.user.uid),{u});await b.commit();await window.chkAuth()}
- catch(e){m(e.code==="auth/email-already-in-use"?"ეს მომხმარებელი უკვე არსებობს. სცადე ჩვეულებრივი შესვლა ან სხვა სახელი":"შეცდომა: "+(e.code||e.message))}
+ catch(e){m(e.code==="auth/email-already-in-use"?"ეს მომხმარებელი უკვე არსებობს. სცადე ჩვეულებრივი შესვლა (ღილაკი „შესვლა“) ან სხვა სახელი":AE(e))}
 };
 function route(){
  const a=location.hash==="#admin";
@@ -356,7 +365,8 @@ renderPublic();route();
   S.mk=async(e,p)=>{const a2=firebase.apps.find(x=>x.name==="sec")||firebase.initializeApp(CFG,"sec");const c=await a2.auth().createUserWithEmailAndPassword(e,p);await a2.auth().signOut();return c.user.uid}}
  else{S.local=true;S.db=localDB();S.au=localAuth();S.mk=(e,p)=>S.au.make(e,p);$("#lm").classList.remove("hide")}
  S.db.doc("cfg/cottages").onSnapshot(s=>{const d=s.exists&&s.data();if(d&&d.list&&d.list.length)S.cots=d.list;renderPublic();renderAdmin()});
- S.db.doc("cfg/owner").onSnapshot(s=>$("#setup").classList.toggle("hide",s.exists));
+ S.db.doc("cfg/owner").onSnapshot(s=>$("#setup").classList.toggle("hide",s.exists),e=>{$("#lmsg").innerHTML=`<div class="msg err">${esc(AE(e))}</div>`});
+ $("#mode").textContent=S.local?"რეჟიმი: 💾 ლოკალური (ბაზა არ არის დაკავშირებული)":"რეჟიმი: ☁️ ონლაინ ბაზა დაკავშირებულია";
  S.db.doc("cfg/site").onSnapshot(s=>{S.site=(s.exists&&s.data())||{};renderPublic();renderAdmin()});
  S.db.collection("media").onSnapshot(q=>{S.md=q.docs.map(d=>d.data());renderPublic();renderAdmin()});
  let un=[];const sub=(c,k)=>un.push(S.db.collection(c).onSnapshot(q=>{S[k]=q.docs.map(d=>({...d.data(),id:d.id,uid:d.id}));renderAdmin()}));
