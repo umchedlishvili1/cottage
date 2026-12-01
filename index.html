@@ -337,7 +337,7 @@ $("#lbtn").onclick=async()=>{
  const m=t=>$("#lmsg").innerHTML=`<div class="msg err">${esc(t)}</div>`;
  if(!S.au)return m(S.why||"Firebase არ არის დაკავშირებული");
  try{await S.au.signInWithEmailAndPassword($("#lu").value.trim().toLowerCase()+"@paos.app",$("#lp").value);
-  setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს")},1500)}catch(e){m(AE(e))}
+  setTimeout(()=>{if(!S.ok)m("ამ მომხმარებელს ადმინის უფლება არ აქვს."+($("#setup").classList.contains("hide")?"":" თუ ეს პირველი ადმინია, დააჭირე ნარინჯისფერ ღილაკს „🔑 პირველი ადმინის შექმნა“."))},1500)}catch(e){m(AE(e))}
 };
 $("#lo").onclick=()=>S.au&&S.au.signOut();
 $("#setup").onclick=async()=>{
