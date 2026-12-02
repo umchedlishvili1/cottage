@@ -102,6 +102,10 @@ label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-
 .cal .d.m{border-color:var(--wood);box-shadow:inset 0 0 0 1px var(--wood)}
 .cal .d.t{outline:2px solid var(--green)}
 .cal{max-width:640px}
+.fl{display:block;margin-bottom:10px;font-size:14px;color:var(--mut)}
+.cpick{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.cpick button{flex:1 1 auto;min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.cpick button.on{border-color:var(--green);background:#2f6f3f22;color:var(--green)}
 @media(max-width:640px){
  .wrap{padding:0 14px}
  .hero{padding:56px 14px 44px}
@@ -135,7 +139,7 @@ label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-
 <section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div class="gal" id="gal"></div></section>
 <section><h2>დაჯავშნა და კონტაქტი</h2><div class="box" id="ct" style="text-align:center"></div></section>
 </div>
-<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 6</span></footer><div class="pbar" id="pbar"></div>
+<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 7</span></footer><div class="pbar" id="pbar"></div>
 </div>
 <div id="adm" class="hide"><div class="wrap">
 <div id="login" class="box" style="max-width:380px;margin:70px auto">
@@ -173,7 +177,7 @@ const DEF=[
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={cots:DEF,site:{},bk:[],ex:[],tk:[],md:[],adm:[],ok:false,tab:"home",sub:null,per:"all",cf:"all",bf:"up",cm:new Date().toISOString().slice(0,7),cc:"all",db:null,au:null};
+const S={cots:DEF,site:{},bk:[],ex:[],tk:[],md:[],adm:[],ok:false,tab:"home",sub:null,py:new Date().toISOString().slice(0,4),pm:"all",cf:"all",bf:"up",cm:new Date().toISOString().slice(0,7),cc:"all",db:null,au:null};
 const ST={confirmed:"დადასტურებული",pending:"მოლოდინში",cancelled:"გაუქმებული"};
 const CATS=["რემონტი","კომუნალური","დასუფთავება","პროდუქტი","ხელფასი","რეკლამა","სხვა"];
 const U=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));
@@ -183,7 +187,11 @@ const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new T
 const money=n=>Math.round(n).toLocaleString("ka-GE")+" ₾";
 const active=x=>x.status!=="cancelled";
 const cot=id=>S.cots.find(c=>c.id===id)||{name:"—",price:0,wprice:0,clean:0};
-function calc(id,a,b){const c=cot(id);let t=0,n=days(a,b);for(let i=0;i<n;i++){const w=new Date(U(a)+i*864e5).getUTCDay();t+=(w===5||w===6)?(+c.wprice||+c.price):+c.price}return{n,total:t+(+c.clean||0)}}
+const bc=x=>x.cots&&x.cots.length?x.cots:[x.cot];
+const cNames=x=>bc(x).map(i=>cot(i).name).join(" + ");
+const cIcons=x=>bc(x).map(i=>cot(i).icon||"").join("");
+const hasC=(x,c)=>bc(x).includes(c);
+const shr=x=>(+x.total||0)/bc(x).length;
 
 const today=iso(Date.now()),MO=["იან","თებ","მარ","აპრ","მაი","ივნ","ივლ","აგვ","სექ","ოქტ","ნოე","დეკ"];
 const fd=d=>d?+d.slice(8)+" "+MO[+d.slice(5,7)-1]+(d.slice(0,4)!==today.slice(0,4)?" "+d.slice(0,4):""):"";
@@ -215,29 +223,33 @@ function renderPublic(){
 function closeF(){$("#modal").classList.add("hide");$("#modal").innerHTML="";document.body.style.overflow=""}
 function form(title,fields,v,save,del){
  const m=$("#modal");
- m.innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(([k,l,t,o])=>`<label>${l}${t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${String(v[k]??"")===String(a)?" selected":""}>${esc(b)}</option>`).join("")}</select>`:t==="chk"?`<input id="f_${k}" type="checkbox"${v[k]?" checked":""}>`:t==="area"?`<textarea id="f_${k}" rows="2">${esc(v[k]||"")}</textarea>`:`<input id="f_${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} value="${esc(v[k]??"")}">`}</label>`).join("")}<div id="fe"></div><div class="acts"><button class="btn" id="fs_">შენახვა</button><button class="btn alt" onclick="closeF()">გაუქმება</button>${del?'<button class="btn red" id="fd_">წაშლა</button>':""}</div></div>`;
+ m.innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(([k,l,t,o])=>t==="cots"?`<div class="fl">${l}<div id="f_${k}" class="cpick">${S.cots.map(c=>`<button type="button" data-id="${esc(c.id)}" class="${(v[k]||[]).includes(c.id)?"on":""}" onclick="this.classList.toggle('on')">${esc(c.icon)} ${esc(c.name)}</button>`).join("")}</div></div>`:t==="raw"?`<div id="f_${k}">${o}</div>`:`<label>${l}${t==="select"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${String(v[k]??"")===String(a)?" selected":""}>${esc(b)}</option>`).join("")}</select>`:t==="chk"?`<input id="f_${k}" type="checkbox"${v[k]?" checked":""}>`:t==="area"?`<textarea id="f_${k}" rows="2">${esc(v[k]||"")}</textarea>`:`<input id="f_${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} value="${esc(v[k]??"")}">`}</label>`).join("")}<div id="fe"></div><div class="acts"><button class="btn" id="fs_">შენახვა</button><button class="btn alt" onclick="closeF()">გაუქმება</button>${del?'<button class="btn red" id="fd_">წაშლა</button>':""}</div></div>`;
  m.classList.remove("hide");document.body.style.overflow="hidden";
- $("#fs_").onclick=async()=>{const o={};fields.forEach(([k,,t])=>{const x=$("#f_"+k).value;o[k]=t==="chk"?$("#f_"+k).checked:t==="number"?(x===""?0:+x):x});
+ $("#fs_").onclick=async()=>{const o={};fields.forEach(([k,,t])=>{if(t==="raw")return;const x=$("#f_"+k).value;o[k]=t==="cots"?[...$("#f_"+k).querySelectorAll("button.on")].map(b=>b.dataset.id):t==="chk"?$("#f_"+k).checked:t==="number"?(x===""?0:+x):x});
   try{const er=await save(o);if(er)$("#fe").innerHTML=`<div class="msg err">${esc(er)}</div>`;else closeF()}catch(e){$("#fe").innerHTML=`<div class="msg err">შეცდომა: ${esc(e.code||e.message)}</div>`}};
  if(del)$("#fd_").onclick=async()=>{if(confirm("წავშალო?")){await del();closeF()}};
 }
 const cotOpts=g=>(g?[["","ზოგადი"]]:[]).concat(S.cots.map(c=>[c.id,c.name]));
 const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
 function fBk(id){
- const x=S.bk.find(y=>y.id===id)||{cot:S.cots[0].id,in:today,out:"",guests:2,status:"confirmed",total:"",paid:""};
- form(id?"ჯავშნის რედაქტირება":"ახალი ჯავშანი",[["cot","კოტეჯი","select",cotOpts()],["in","შესვლა","date"],["out","გასვლა","date"],["guests","სტუმრების რაოდენობა","number"],["total","ჯამური ფასი ₾","number"],["paid","მიღებული ავანსი ₾","number"],["full","✅ სრულად გადახდილია (თანხა = ჯამური ფასი)","chk"],["name","სტუმრის სახელი","text"],["phone","ტელეფონი","tel"],["status","სტატუსი","select",Object.entries(ST)],["note","კომენტარი","area"]],{...x,full:x.full||full(x)},
- async o=>{if(!o.in||!o.out||o.out<=o.in)return"არასწორი თარიღები";
-  if(o.full&&!(o.total>0))return"ჯერ მიუთითე ჯამური ფასი";
-  o.prevPaid=+$("#f_paid").dataset.prev||0;if(o.full)o.paid=o.total;
-  if(S.bk.some(y=>y.id!==id&&y.cot===o.cot&&y.status!=="cancelled"&&y.in<o.out&&y.out>o.in)&&!confirm("ეს თარიღები სხვა ჯავშანს გადაფარავს. მაინც შევინახო?"))return"გაუქმდა";
-  const b=id||nid("b");await S.db.doc("bookings/"+b).set({...x,...o,id:b,created:x.created||Date.now()})},
+ const x0=S.bk.find(y=>y.id===id)||{cots:S.cf!=="all"?[S.cf]:[],in:today,out:iso(U(today)+864e5),guests:2,status:"confirmed",total:"",paid:""};
+ const x={...x0,cots:id?bc(x0):(x0.cots||[])},nq=[1,2,3,4,5,7].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join("");
+ form(id?"ჯავშნის რედაქტირება":"ახალი ჯავშანი",[["cots","კოტეჯები (აირჩიე ერთი ან რამდენიმე)","cots"],["in","შესვლა","date"],["raw1","","raw",`<div class="cpick"><button type="button" data-d="0">დღეს</button><button type="button" data-d="1">ხვალ</button></div>`],["out","გასვლა","date"],["raw2","","raw",`<div class="meta">რამდენი ღამე:</div><div class="cpick">${nq}</div><div id="nl" class="meta" style="margin-bottom:10px"></div>`],["guests","სტუმრების რაოდენობა","number"],["total","საერთო ფასი ₾ (ყველა კოტეჯისთვის ერთად)","number"],["paid","მიღებული ავანსი ₾","number"],["full","✅ სრულად გადახდილია (თანხა = საერთო ფასი)","chk"],["name","სტუმრის სახელი","text"],["phone","ტელეფონი","tel"],["status","სტატუსი","select",Object.entries(ST)],["note","კომენტარი","area"]],{...x,full:x.full||full(x)},
+ async o=>{if(!o.cots.length)return"აირჩიე მინიმუმ ერთი კოტეჯი";if(!o.in||!o.out||o.out<=o.in)return"არასწორი თარიღები";
+  if(o.full&&!(o.total>0))return"ჯერ მიუთითე საერთო ფასი";
+  o.prevPaid=+$("#f_paid").dataset.prev||0;if(o.full)o.paid=o.total;o.cot=o.cots[0];
+  if(o.status!=="cancelled"&&S.bk.some(y=>y.id!==id&&active(y)&&bc(y).some(c=>o.cots.includes(c))&&y.in<o.out&&y.out>o.in)&&!confirm("ეს თარიღები სხვა ჯავშანს გადაფარავს ერთ-ერთ არჩეულ კოტეჯზე. მაინც შევინახო?"))return"გაუქმდა";
+  const b=id||nid("b");await S.db.doc("bookings/"+b).set({...x0,...o,id:b,created:x0.created||Date.now()})},
  id&&(()=>S.db.doc("bookings/"+id).delete()));
- const t=$("#f_total");if(id)t.dataset.m=1;t.oninput=()=>t.dataset.m=1;
- ["cot","in","out"].forEach(k=>$("#f_"+k).onchange=()=>{const a=$("#f_in").value,b=$("#f_out").value;if(a&&b&&b>a&&!t.dataset.m)t.value=calc($("#f_cot").value,a,b).total});
+ const t=$("#f_total"),fi=$("#f_in"),fo=$("#f_out"),nl=$("#nl");let nn=Math.max(1,days(x.in||today,x.out||today)||1);
+ const upd=()=>{const a=fi.value,b=fo.value,ok=a&&b&&b>a;if(ok)nn=days(a,b);nl.textContent=ok?"🌙 "+nn+" ღამე":"";document.querySelectorAll("#f_raw2 [data-n]").forEach(e=>e.classList.toggle("on",!!ok&&nn==+e.dataset.n))};
+ $("#f_raw2").onclick=e=>{const n=e.target.dataset&&e.target.dataset.n;if(n&&fi.value){fo.value=iso(U(fi.value)+n*864e5);upd();lock()}};
+ $("#f_raw1").onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(d!==undefined&&d!==""){fi.value=iso(U(today)+d*864e5);fo.value=iso(U(fi.value)+nn*864e5);upd()}};
+ fi.addEventListener("change",()=>{if(fi.value){fo.value=iso(U(fi.value)+nn*864e5)}upd()});fo.addEventListener("change",upd);
  const pf=$("#f_paid"),fl=$("#f_full");pf.dataset.prev=x.full?(x.prevPaid||0):(full(x)?0:(x.paid||""));
  const lock=()=>{if(fl.checked){pf.value=t.value||0;pf.readOnly=true}else pf.readOnly=false};
  fl.onchange=()=>{if(fl.checked){pf.dataset.prev=pf.value;lock()}else{lock();pf.value=pf.dataset.prev||""}};
- t.addEventListener("input",lock);["cot","in","out"].forEach(k=>$("#f_"+k).addEventListener("change",lock));if(fl.checked)lock();
+ t.addEventListener("input",lock);if(fl.checked)lock();upd();
 }
 function fEx(id){
  const x=S.ex.find(y=>y.id===id)||{date:today,cot:"",cat:CATS[0]};
@@ -267,44 +279,56 @@ async function togPaid(id,v){
  try{await S.db.doc("bookings/"+id).update(o)}catch(e){alert("შეცდომა: "+(e.code||e.message));renderAdmin(1)}
 }
 function calI(id){const x=S.bk.find(y=>y.id===id);const e=$("#calinfo");if(e)e.innerHTML=x?pLine(x):""}
-const bCard=x=>{const c=cot(x.cot),t=+x.total||0,d=t-(+x.paid||0),f=full(x),wn=wnum(x.phone);return`<div class="it${f?" paid":""}" style="border-left:5px solid ${esc(c.color)}" onclick="fBk('${x.id}')"><div class="r"><b>${esc(c.name)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div>${fd(x.in)} → ${fd(x.out)} · ${days(x.in,x.out)} ღამე · 👥 ${esc(x.guests)}</div><div><b>${money(x.total)}</b> <span class="meta">${f?'<span class="okc">✅ სრულად გადახდილია</span>':`მიღებული ${money(x.paid||0)}${d>0?` · <span class="over">დარჩა ${money(d)}</span>`:""}`}</span></div><div>${esc(x.name)}${x.phone?` <span class="meta">· ${esc(x.phone)}</span>`:""}</div>${x.note?`<div class="meta">💬 ${esc(x.note)}</div>`:""}${cfWarn(x)}<div class="qa" onclick="event.stopPropagation()"><label class="pay${f?" on":""}"><input type="checkbox" ${f?"checked":""} ${t>0?"":"disabled"} onchange="togPaid('${x.id}',this.checked)"> სრულად გადახდილი</label>${x.phone?`<a class="qb" href="tel:${esc(x.phone)}" aria-label="დარეკვა">📞</a><a class="qb wa" href="https://wa.me/${wn}" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a><a class="qb vb" href="viber://chat?number=%2B${wn}" aria-label="Viber">📱</a>`:""}</div></div>`};
+const bCard=x=>{const c=cot(bc(x)[0]),t=+x.total||0,d=t-(+x.paid||0),f=full(x),wn=wnum(x.phone);return`<div class="it${f?" paid":""}" style="border-left:5px solid ${esc(c.color)}" onclick="fBk('${x.id}')"><div class="r"><b>${esc(cIcons(x))} ${esc(cNames(x))}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div>${fd(x.in)} → ${fd(x.out)} · ${days(x.in,x.out)} ღამე · 👥 ${esc(x.guests)}</div><div><b>${money(x.total)}</b> <span class="meta">${f?'<span class="okc">✅ სრულად გადახდილია</span>':`მიღებული ${money(x.paid||0)}${d>0?` · <span class="over">დარჩა ${money(d)}</span>`:""}`}</span></div><div>${esc(x.name)}${x.phone?` <span class="meta">· ${esc(x.phone)}</span>`:""}</div>${x.note?`<div class="meta">💬 ${esc(x.note)}</div>`:""}${cfWarn(x)}<div class="qa" onclick="event.stopPropagation()"><label class="pay${f?" on":""}"><input type="checkbox" ${f?"checked":""} ${t>0?"":"disabled"} onchange="togPaid('${x.id}',this.checked)"> სრულად გადახდილი</label>${x.phone?`<a class="qb" href="tel:${esc(x.phone)}" aria-label="დარეკვა">📞</a><a class="qb wa" href="https://wa.me/${wn}" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a><a class="qb vb" href="viber://chat?number=%2B${wn}" aria-label="Viber">📱</a>`:""}</div></div>`};
 const tCard=t=>`<div class="it" onclick="fTk('${t.id}')"><div class="r"><span class="${t.done?"done":""}"><input type="checkbox" style="width:auto" ${t.done?"checked":""} onclick="event.stopPropagation();togT('${t.id}',this.checked)"> <b>${esc(t.text)}</b></span><span class="${t.due&&t.due<today&&!t.done?"over":"meta"}">${fd(t.due)}</span></div>${t.cot?`<div class="meta">${esc(cot(t.cot).name)}</div>`:""}${t.note?`<div class="meta">💬 ${esc(t.note)}</div>`:""}</div>`;
-const per=d=>S.per==="all"||(S.per==="y"?d.slice(0,4)===today.slice(0,4):d.slice(0,7)===today.slice(0,7));
+const per=d=>{d=d||"";return(S.py==="all"||d.slice(0,4)===S.py)&&(S.pm==="all"||d.slice(5,7)===S.pm)};
+const MF=["იანვარი","თებერვალი","მარტი","აპრილი","მაისი","ივნისი","ივლისი","აგვისტო","სექტემბერი","ოქტომბერი","ნოემბერი","დეკემბერი"];
+const yrs=()=>[...new Set(S.bk.map(x=>(x.in||"").slice(0,4)).concat(S.ex.map(x=>(x.date||"").slice(0,4)),[today.slice(0,4)]).filter(Boolean))].sort().reverse();
+const perBar=xl=>`<div class="chips"><select onchange="S.py=this.value;renderAdmin(1)"><option value="all"${S.py==="all"?" selected":""}>ყველა წელი</option>${yrs().map(y=>`<option value="${y}"${S.py===y?" selected":""}>${y}</option>`).join("")}</select><select onchange="S.pm=this.value;renderAdmin(1)"><option value="all"${S.pm==="all"?" selected":""}>ყველა თვე</option>${MF.map((n,i)=>{const v=String(i+1).padStart(2,"0");return`<option value="${v}"${S.pm===v?" selected":""}>${n}</option>`}).join("")}</select>${xl?`<button class="btn alt sm" onclick="exportPer()">⬇️ Excel</button>`:""}</div>`;
+const exportPer=()=>xl("0000","9999",per);
+function brkTbl(){
+ if(S.pm!=="all")return"";
+ const yr=S.py==="all",keys=yr?yrs().slice().reverse():MF.map((_,i)=>S.py+"-"+String(i+1).padStart(2,"0")),kf=yr?(d=>(d||"").slice(0,4)):(d=>(d||"").slice(0,7)),A=S.bk.filter(active);
+ const R=keys.map(k=>{const b=A.filter(x=>kf(x.in)===k),e=S.ex.filter(x=>kf(x.date)===k);return{l:yr?k:MF[+k.slice(5)-1],b:b.length,n:sm(b,x=>days(x.in,x.out)),i:sm(b,x=>+x.total||0),c:sm(e,x=>+x.amount||0)}}).filter(r=>r.b||r.c);
+ if(!R.length)return"";
+ const T=f=>sm(R,f);
+ return`<h3 style="margin-top:22px">${yr?"წლების":"თვეების"} მიხედვით</h3><div class="ov"><table style="min-width:460px"><tr><th>${yr?"წელი":"თვე"}</th><th>ჯავშ.</th><th>ღამე</th><th>შემოსავალი</th><th>ხარჯი</th><th>მოგება</th></tr>${R.map(r=>`<tr><td>${r.l}</td><td>${r.b}</td><td>${r.n}</td><td>${money(r.i)}</td><td>${money(r.c)}</td><td>${money(r.i-r.c)}</td></tr>`).join("")}<tr><th>ჯამი</th><th>${T(r=>r.b)}</th><th>${T(r=>r.n)}</th><th>${money(T(r=>r.i))}</th><th>${money(T(r=>r.c))}</th><th>${money(T(r=>r.i-r.c))}</th></tr></table></div>`;
+}
 function vHome(){
  const B=S.bk.filter(x=>x.status!=="cancelled"&&per(x.in)),E=S.ex.filter(x=>per(x.date)),inc=sm(B,x=>+x.total||0),exp=sm(E,x=>+x.amount||0);
- const rows=S.cots.map(c=>{const b=B.filter(x=>x.cot===c.id),e=E.filter(x=>x.cot===c.id);return`<tr><td>${esc(c.name)}</td><td>${b.length}</td><td>${sm(b,x=>days(x.in,x.out))}</td><td>${money(sm(b,x=>+x.total||0))}</td><td>${money(sm(e,x=>+x.amount||0))}</td></tr>`}).join("");
+ const rows=S.cots.map(c=>{const b=B.filter(x=>hasC(x,c.id)),e=E.filter(x=>x.cot===c.id);return`<tr><td>${esc(c.name)}</td><td>${b.length}</td><td>${sm(b,x=>days(x.in,x.out))}</td><td>${money(sm(b,shr))}</td><td>${money(sm(e,x=>+x.amount||0))}</td></tr>`}).join("");
  const up=S.bk.filter(x=>x.status!=="cancelled"&&x.out>=today).sort((a,b)=>a.in.localeCompare(b.in)).slice(0,5);
  const tk=S.tk.filter(t=>!t.done).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")).slice(0,5);
  const NC=conflicts().filter(x=>x.to>=today).length;
-  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<div class="qgrid"><button class="btn" onclick="fBk()">➕ ჯავშანი</button><button class="btn wd" onclick="fEx()">💸 ხარჯი</button><button class="btn alt" onclick="fTk()">✅ დავალება</button><button class="btn alt" onclick="S.tab='bk';S.bf='unpaid';renderAdmin(1);scrollTo(0,0)">💰 გადაუხდელი</button><button class="btn alt" onclick="S.tab='more';S.sub='sx';renderAdmin(1)">🔀 ერთდროული</button><button class="btn alt" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 პერიოდები</button><button class="btn alt" onclick="S.tab='more';S.sub='cal';renderAdmin(1)">🗓️ კალენდარი</button></div><div class="chips"><select onchange="S.per=this.value;renderAdmin(1)"><option value="all"${S.per==="all"?" selected":""}>ყველა დრო</option><option value="y"${S.per==="y"?" selected":""}>ეს წელი</option><option value="m"${S.per==="m"?" selected":""}>ეს თვე</option></select></div>
+  return(NC?`<div class="msg err" style="cursor:pointer" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">⚠️ ჯავშნების გადაფარვა: ${NC}. დააჭირე სანახავად</div>`:"")+`<div class="qgrid"><button class="btn" onclick="fBk()">➕ ჯავშანი</button><button class="btn wd" onclick="fEx()">💸 ხარჯი</button><button class="btn alt" onclick="fTk()">✅ დავალება</button><button class="btn alt" onclick="S.tab='bk';S.bf='unpaid';renderAdmin(1);scrollTo(0,0)">💰 გადაუხდელი</button><button class="btn alt" onclick="S.tab='more';S.sub='sx';renderAdmin(1)">🔀 ერთდროული</button><button class="btn alt" onclick="S.tab='more';S.sub='pr';renderAdmin(1)">📆 პერიოდები</button><button class="btn alt" onclick="S.tab='more';S.sub='cal';renderAdmin(1)">🗓️ კალენდარი</button></div>${perBar(1)}
  <div class="stats"><div class="stat">შემოსავალი<b>${money(inc)}</b></div><div class="stat">მიღებული<b>${money(sm(B,x=>+x.paid||0))}</b></div><div class="stat">დარჩენილი გადასახდელი<b>${money(sm(B,x=>Math.max(0,(+x.total||0)-(+x.paid||0))))}</b></div><div class="stat">ხარჯები<b>${money(exp)}</b></div><div class="stat">მოგება<b>${money(inc-exp)}</b></div><div class="stat">ჯავშნები<b>${B.length}</b></div><div class="stat">ღამეები<b>${sm(B,x=>days(x.in,x.out))}</b></div></div>
- <div class="ov"><table style="min-width:420px"><tr><th>კოტეჯი</th><th>ჯავშ.</th><th>ღამე</th><th>შემოს.</th><th>ხარჯი</th></tr>${rows}</table></div>
+ <div class="ov"><table style="min-width:420px"><tr><th>კოტეჯი</th><th>ჯავშ.</th><th>ღამე</th><th>შემოს.</th><th>ხარჯი</th></tr>${rows}</table></div><p class="meta">შემოსავალი ითვლება შესვლის თარიღით. რამდენიმე კოტეჯის საერთო ფასი ცხრილში კოტეჯებზე თანაბრად ნაწილდება.</p>${brkTbl()}
  <h3 style="margin-top:22px">უახლოესი ჯავშნები</h3>${up.map(bCard).join("")||'<p class="meta">არაფერია</p>'}
  <h3>გასაკეთებელი</h3>${tk.map(tCard).join("")||'<p class="meta">დავალებები არ არის</p>'}`;
 }
 function vBk(){
- let l=S.bk.filter(x=>(S.cf==="all"||x.cot===S.cf)&&(S.bf==="all"||(S.bf==="unpaid"?(x.status!=="cancelled"&&(+x.total||0)>(+x.paid||0)):(S.bf==="up"?x.out>=today:x.out<today))));
+ let l=S.bk.filter(x=>(S.cf==="all"||hasC(x,S.cf))&&(S.bf==="all"||(S.bf==="unpaid"?(x.status!=="cancelled"&&(+x.total||0)>(+x.paid||0)):(S.bf==="up"?x.out>=today:x.out<today))));
  l.sort((a,b)=>S.bf==="past"?b.in.localeCompare(a.in):a.in.localeCompare(b.in));
  return cfBar()+`<div class="chips"><select onchange="S.cf=this.value;renderAdmin(1)"><option value="all">ყველა კოტეჯი</option>${S.cots.map(c=>`<option value="${esc(c.id)}"${S.cf===c.id?" selected":""}>${esc(c.name)}</option>`).join("")}</select><select onchange="S.bf=this.value;renderAdmin(1)"><option value="up"${S.bf==="up"?" selected":""}>მომავალი</option><option value="past"${S.bf==="past"?" selected":""}>წარსული</option><option value="unpaid"${S.bf==="unpaid"?" selected":""}>💰 გადაუხდელი</option><option value="all"${S.bf==="all"?" selected":""}>ყველა</option></select></div>${l.map(bCard).join("")||'<p class="meta">ჯავშნები არ არის</p>'}<button class="fab" onclick="fBk()">+</button>`;
 }
 function vEx(){
- const l=[...S.ex].sort((a,b)=>b.date.localeCompare(a.date));
- return`<div class="stat" style="margin-bottom:12px">სულ ხარჯი<b>${money(sm(l,x=>+x.amount||0))}</b></div>${l.map(x=>`<div class="it" onclick="fEx('${x.id}')"><div class="r"><b>${money(x.amount)}</b><span class="meta">${fd(x.date)}</span></div><div>${esc(x.cat)}${x.cot?" · "+esc(cot(x.cot).name):""}</div>${x.note?`<div class="meta">💬 ${esc(x.note)}</div>`:""}</div>`).join("")||'<p class="meta">ხარჯები არ არის</p>'}<button class="fab" onclick="fEx()">+</button>`;
+ const l=S.ex.filter(x=>per(x.date)).sort((a,b)=>b.date.localeCompare(a.date));
+ return perBar(1)+`<div class="stat" style="margin-bottom:12px">ხარჯი (არჩეული პერიოდი)<b>${money(sm(l,x=>+x.amount||0))}</b></div>${l.map(x=>`<div class="it" onclick="fEx('${x.id}')"><div class="r"><b>${money(x.amount)}</b><span class="meta">${fd(x.date)}</span></div><div>${esc(x.cat)}${x.cot?" · "+esc(cot(x.cot).name):""}</div>${x.note?`<div class="meta">💬 ${esc(x.note)}</div>`:""}</div>`).join("")||'<p class="meta">ხარჯები არ არის</p>'}<button class="fab" onclick="fEx()">+</button>`;
 }
 function vTk(){
  const l=[...S.tk].sort((a,b)=>(a.done-b.done)||(a.due||"9").localeCompare(b.due||"9"));
  return(l.map(tCard).join("")||'<p class="meta">დავალებები არ არის</p>')+`<button class="fab" onclick="fTk()">+</button>`;
 }
-const bkOn=(k,c)=>S.bk.filter(x=>active(x)&&x.in<=k&&k<x.out&&(!c||x.cot===c)).sort((p,q)=>S.cots.findIndex(z=>z.id===p.cot)-S.cots.findIndex(z=>z.id===q.cot));
-const cotTag=x=>`<div class="meta" style="margin:8px 0 2px"><b>${esc(cot(x.cot).icon||"")} ${esc(cot(x.cot).name)}</b></div>`;
+const bkOn=(k,c)=>S.bk.filter(x=>active(x)&&x.in<=k&&k<x.out&&(!c||hasC(x,c))).sort((p,q)=>S.cots.findIndex(z=>z.id===bc(p)[0])-S.cots.findIndex(z=>z.id===bc(q)[0]));
+const cotTag=x=>`<div class="meta" style="margin:8px 0 2px"><b>${esc(cIcons(x))} ${esc(cNames(x))}</b></div>`;
 function calD(k){const e=$("#calinfo");if(!e)return;const L=bkOn(k,S.cc==="all"?null:S.cc);
  e.innerHTML=`<h3>${fd(k)}</h3>`+(L.map(x=>cotTag(x)+pLine(x)).join("")||'<p class="meta">ამ დღეს დაკავებული არ არის</p>')}
 function tCal(){
  const[y,m]=S.cm.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1)),dim=new Date(Date.UTC(y,m,0)).getUTCDate(),off=(first.getUTCDay()+6)%7,all=S.cc==="all";
  const sh=n=>new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);
  let h=["ორშ","სამ","ოთხ","ხუთ","პარ","შაბ","კვ"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(off);
- for(let d=1;d<=dim;d++){const k=`${S.cm}-${String(d).padStart(2,"0")}`,L=bkOn(k,all?null:S.cc),multi=new Set(L.map(x=>x.cot)).size>1;
-  h+=`<div class="d${multi?" m":""}${k===today?" t":""}" onclick="calD('${k}')"><span>${d}</span><span>${L.map(x=>`<i style="${x.status==="confirmed"?"":"opacity:.45"}">${esc(cot(x.cot).icon||"•")}</i>`).join("")}</span></div>`}
+ for(let d=1;d<=dim;d++){const k=`${S.cm}-${String(d).padStart(2,"0")}`,L=bkOn(k,all?null:S.cc),multi=new Set(L.flatMap(x=>bc(x)).filter(c=>all||c===S.cc)).size>1;
+  h+=`<div class="d${multi?" m":""}${k===today?" t":""}" onclick="calD('${k}')"><span>${d}</span><span>${L.flatMap(x=>bc(x).filter(c=>all||c===S.cc).map(c=>`<i style="${x.status==="confirmed"?"":"opacity:.45"}">${esc(cot(c).icon||"•")}</i>`)).join("")}</span></div>`}
  return`<div class="row" style="max-width:640px"><label>კოტეჯი<select onchange="S.cc=this.value;renderAdmin(1)"><option value="all"${all?" selected":""}>ყველა კოტეჯი</option>${S.cots.map(c=>`<option value="${esc(c.id)}" ${c.id===S.cc?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label><label>თვე<input type="month" value="${S.cm}" onchange="S.cm=this.value||S.cm;renderAdmin(1)"></label></div>
  <div class="acts" style="max-width:640px;margin:4px 0 10px;align-items:center"><button class="btn alt sm" onclick="S.cm='${sh(-1)}';renderAdmin(1)">◀</button><b style="flex:1;text-align:center">${MO[m-1]} ${y}</b><button class="btn alt sm" onclick="S.cm='${sh(1)}';renderAdmin(1)">▶</button></div>
  <div class="chips">${S.cots.map(c=>`<span class="st confirmed" style="font-size:13px">${esc(c.icon)} ${esc(c.name)}</span>`).join("")}</div>
@@ -315,17 +339,16 @@ function tSx(){
  if(A.length){
   const a=A.reduce((p,x)=>x.in<p?x.in:p,A[0].in),b=A.reduce((p,x)=>x.out>p?x.out:p,A[0].out),n=Math.min(days(a,b),1500);let cur=null;
   for(let i=0;i<n;i++){const k=iso(U(a)+i*864e5),L=A.filter(x=>x.in<=k&&k<x.out),key=L.map(x=>x.id).sort().join(",");
-   if(new Set(L.map(x=>x.cot)).size>1&&(all||k>=today)){const nx=iso(U(k)+864e5);if(cur&&cur.key===key&&cur.end===k)cur.end=nx;else{cur={key,from:k,end:nx,L};R.push(cur)}}else cur=null}
+   if(new Set(L.flatMap(x=>bc(x))).size>1&&(all||k>=today)){const nx=iso(U(k)+864e5);if(cur&&cur.key===key&&cur.end===k)cur.end=nx;else{cur={key,from:k,end:nx,L};R.push(cur)}}else cur=null}
  }
  const nd=sm(R,r=>days(r.from,r.end));
  return`<h2>🔀 ერთდროული ჯავშნები</h2><p class="meta">პერიოდები, როცა ერთდროულად რამდენიმე <b>სხვადასხვა</b> კოტეჯია დაკავებული.</p><div class="chips"><select onchange="S.sf=this.value;renderAdmin(1)"><option value="up"${all?"":" selected"}>მომავალი და მიმდინარე</option><option value="all"${all?" selected":""}>ყველა (წარსულიც)</option></select></div>`+
- (R.length?`<div class="stat" style="margin-bottom:12px">პერიოდები: ${R.length} · დღეები: ${nd}</div>`+R.map(r=>{const cs=[...new Set(r.L.map(x=>x.cot))];return`<div class="box" style="margin-bottom:12px;padding:14px"><b>${fd(r.from)} → ${fd(r.end)}</b> <span class="meta">· ${days(r.from,r.end)} ღამე</span><div class="tags">${cs.map(c=>`<span>${esc(cot(c).icon)} ${esc(cot(c).name)}</span>`).join("")}</div>${[...r.L].sort((p,q)=>S.cots.findIndex(z=>z.id===p.cot)-S.cots.findIndex(z=>z.id===q.cot)).map(x=>cotTag(x)+pLine(x)).join("")}</div>`}).join(""):`<div class="msg ok">ერთდროული ჯავშნები არ არის</div>`);
+ (R.length?`<div class="stat" style="margin-bottom:12px">პერიოდები: ${R.length} · დღეები: ${nd}</div>`+R.map(r=>{const cs=[...new Set(r.L.flatMap(x=>bc(x)))];return`<div class="box" style="margin-bottom:12px;padding:14px"><b>${fd(r.from)} → ${fd(r.end)}</b> <span class="meta">· ${days(r.from,r.end)} ღამე</span><div class="tags">${cs.map(c=>`<span>${esc(cot(c).icon)} ${esc(cot(c).name)}</span>`).join("")}</div>${[...r.L].sort((p,q)=>S.cots.findIndex(z=>z.id===bc(p)[0])-S.cots.findIndex(z=>z.id===bc(q)[0])).map(x=>cotTag(x)+pLine(x)).join("")}</div>`}).join(""):`<div class="msg ok">ერთდროული ჯავშნები არ არის</div>`);
 }
 function tCf(){
  return S.cots.map((c,i)=>`<div class="box" style="margin-bottom:16px"><h3>${esc(c.name)}</h3>
  <div class="row"><label>სახელი<input data-i="${i}" data-k="name" value="${esc(c.name)}"></label><label>ხატულა (emoji)<input data-i="${i}" data-k="icon" value="${esc(c.icon)}"></label></div>
- <div class="row"><label>ფასი / ღამე (₾)<input type="number" data-i="${i}" data-k="price" value="${esc(c.price)}"></label><label>ფასი პარ–შაბ ღამეზე (₾)<input type="number" data-i="${i}" data-k="wprice" value="${esc(c.wprice)}"></label></div>
- <div class="row"><label>დასუფთავების გადასახადი (₾)<input type="number" data-i="${i}" data-k="clean" value="${esc(c.clean)}"></label><label>მინ. ღამეები<input type="number" data-i="${i}" data-k="minN" value="${esc(c.minN)}"></label></div>
+ <div class="row"><label>მინ. ღამეები<input type="number" data-i="${i}" data-k="minN" value="${esc(c.minN)}"></label></div>
  <div class="row"><label>საძინებლები<input type="number" data-i="${i}" data-k="beds" value="${esc(c.beds)}"></label><label>მაქს. სტუმრები<input type="number" data-i="${i}" data-k="cap" value="${esc(c.cap)}"></label></div>
  <label>აღწერა<textarea rows="3" data-i="${i}" data-k="desc">${esc(c.desc)}</textarea></label>
  <label>კეთილმოწყობა (მძიმით გამოყოფილი)<input data-i="${i}" data-k="am" value="${esc(c.am)}"></label></div>`).join("")+`<button class="btn" onclick="saveCf()">შენახვა</button><span id="cfm"></span>`;
@@ -343,20 +366,22 @@ const shrink=f=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.m
 async function upImgs(fl){for(const f of fl){const d=await shrink(f);if(d.length>900000){alert("ძალიან დიდია: "+f.name);continue}const id=nid("m");await S.db.doc("media/"+id).set({id,type:"img",data:d,ts:Date.now()})}}
 async function addVid(){const u=$("#mv").value.trim();if(!/^https?:\/\//.test(u))return;const id=nid("m");await S.db.doc("media/"+id).set({id,type:"video",url:u,ts:Date.now()});$("#mv").value=""}
 const delMd=id=>confirm("წავშალო?")&&S.db.doc("media/"+id).delete();
-function tXl(){return`<div class="box"><h3>Excel რეპორტი</h3><div class="row"><label>დან<input type="date" id="xa"></label><label>მდე<input type="date" id="xb"></label></div><button class="btn" onclick="xl()">⬇️ ჩამოტვირთვა (.xlsx)</button><p class="meta">თარიღების გარეშე – ყველა მონაცემი. ფილტრი ჯავშანზე შესვლის, ხარჯზე – ხარჯის თარიღით.</p></div>`}
-function xl(){
- const a=$("#xa").value||"0000",b=$("#xb").value||"9999",ok=d=>d>=a&&d<=b,wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n);
+function tXl(){return`<div class="box"><h3>Excel რეპორტი</h3><p class="meta">აირჩიე პერიოდი (იგივეა, რაც მთავარ გვერდზე):</p>${perBar(0)}<button class="btn" onclick="exportPer()">⬇️ არჩეული პერიოდის Excel</button><p class="meta" style="margin-top:18px">ან თარიღებით (დან – მდე, ჯავშანზე შესვლის / ხარჯის თარიღით; ცარიელი = ყველა):</p><div class="row"><label>დან<input type="date" id="xa"></label><label>მდე<input type="date" id="xb"></label></div><button class="btn alt" onclick="xl()">⬇️ თარიღებით (.xlsx)</button><p class="meta">ფაილში: შეჯამება, თვეების მიხედვით, წლების მიხედვით, ჯავშნები, ხარჯები, დავალებები.</p></div>`}
+function xl(a0,b0,f){
+ const a=a0||$("#xa").value||"0000",b=b0||$("#xb").value||"9999",ok=d=>d>=a&&d<=b&&(!f||f(d)),wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n);
  const B=S.bk.filter(x=>ok(x.in)).sort((p,q)=>p.in.localeCompare(q.in)),E=S.ex.filter(x=>ok(x.date)).sort((p,q)=>p.date.localeCompare(q.date)),A=B.filter(x=>x.status!=="cancelled");
- const sum=S.cots.map(c=>{const b=A.filter(x=>x.cot===c.id),e=E.filter(x=>x.cot===c.id),i=sm(b,x=>+x.total||0),x=sm(e,y=>+y.amount||0);return{"კოტეჯი":c.name,"ჯავშნები":b.length,"ღამეები":sm(b,y=>days(y.in,y.out)),"შემოსავალი ₾":i,"მიღებული ₾":sm(b,y=>+y.paid||0),"ხარჯი ₾":x,"მოგება ₾":i-x}});
+ const sum=S.cots.map(c=>{const b=A.filter(x=>hasC(x,c.id)),e=E.filter(x=>x.cot===c.id),i=sm(b,shr),x=sm(e,y=>+y.amount||0);return{"კოტეჯი":c.name,"ჯავშნები":b.length,"ღამეები":sm(b,y=>days(y.in,y.out)),"შემოსავალი ₾":i,"მიღებული ₾":sm(b,y=>+y.paid||0),"ხარჯი ₾":x,"მოგება ₾":i-x}});
  const gx=sm(E.filter(x=>!x.cot),x=>+x.amount||0);
  sum.push({"კოტეჯი":"ზოგადი ხარჯი","ხარჯი ₾":gx,"მოგება ₾":-gx});
  const T=k=>sum.reduce((s,r)=>s+(r[k]||0),0);
  sum.push({"კოტეჯი":"ჯამი","ჯავშნები":T("ჯავშნები"),"ღამეები":T("ღამეები"),"შემოსავალი ₾":T("შემოსავალი ₾"),"მიღებული ₾":T("მიღებული ₾"),"ხარჯი ₾":T("ხარჯი ₾"),"მოგება ₾":T("შემოსავალი ₾")-T("ხარჯი ₾")});
  add("შეჯამება",sum);
- add("ჯავშნები",B.map(x=>({"კოტეჯი":cot(x.cot).name,"შესვლა":x.in,"გასვლა":x.out,"ღამეები":days(x.in,x.out),"სტუმრები":x.guests,"სახელი":x.name,"ტელეფონი":x.phone,"ფასი ₾":+x.total||0,"ავანსი ₾":+x.paid||0,"დარჩენილი ₾":(+x.total||0)-(+x.paid||0),"სტატუსი":ST[x.status],"კომენტარი":x.note})));
+ const grp=(kf,lab)=>[...new Set(A.map(x=>kf(x.in)).concat(E.map(x=>kf(x.date))))].filter(Boolean).sort().map(k=>{const b=A.filter(x=>kf(x.in)===k),e=E.filter(x=>kf(x.date)===k),i=sm(b,y=>+y.total||0),c=sm(e,y=>+y.amount||0);return{[lab]:k,"ჯავშნები":b.length,"ღამეები":sm(b,y=>days(y.in,y.out)),"შემოსავალი ₾":i,"მიღებული ₾":sm(b,y=>+y.paid||0),"ხარჯი ₾":c,"მოგება ₾":i-c}});
+ add("თვეების მიხედვით",grp(d=>(d||"").slice(0,7),"თვე"));add("წლების მიხედვით",grp(d=>(d||"").slice(0,4),"წელი"));
+ add("ჯავშნები",B.map(x=>({"კოტეჯები":cNames(x),"კოტეჯების რაოდ.":bc(x).length,"შესვლა":x.in,"გასვლა":x.out,"ღამეები":days(x.in,x.out),"სტუმრები":x.guests,"სახელი":x.name,"ტელეფონი":x.phone,"ფასი ₾":+x.total||0,"ავანსი ₾":+x.paid||0,"დარჩენილი ₾":(+x.total||0)-(+x.paid||0),"სტატუსი":ST[x.status],"კომენტარი":x.note})));
  add("ხარჯები",E.map(x=>({"თარიღი":x.date,"კოტეჯი":x.cot?cot(x.cot).name:"ზოგადი","კატეგორია":x.cat,"თანხა ₾":+x.amount||0,"კომენტარი":x.note})));
  add("დავალებები",S.tk.map(t=>({"დავალება":t.text,"ვადა":t.due,"კოტეჯი":t.cot?cot(t.cot).name:"","შესრულებულია":t.done?"კი":"არა","კომენტარი":t.note})));
- XLSX.writeFile(wb,"pao-cottage-report-"+today+".xlsx");
+ XLSX.writeFile(wb,"pao-cottage-report-"+(f?S.py+(S.pm!=="all"?"-"+S.pm:""):today)+".xlsx");
 }
 function tMg(){return`<div class="box"><h3>ლოკალური მონაცემების გადატანა</h3><p>ეს ღილაკი ონლაინ ბაზაში გადაიტანს ჯავშნებს, ხარჯებს, დავალებებს, ფოტოებს, ფასებს და საკონტაქტო ინფორმაციას, რომლებიც აქამდე ამ ბრაუზერში ინახებოდა. გაუშვი მხოლოდ იმ ბრაუზერიდან, სადაც მონაცემები შეიყვანე.</p><button class="btn" onclick="migrate()">☁️ გადატანა</button><div id="mgm"></div></div>`}
 async function migrate(){
@@ -381,7 +406,7 @@ const rmAd=uid=>confirm("წავშალო ადმინი?")&&S.db.doc("
 function conflicts(){
  const r=[];
  S.cots.forEach(c=>{
-  const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&x.out>x.in).sort((a,b)=>a.in.localeCompare(b.in));
+  const l=S.bk.filter(x=>hasC(x,c.id)&&active(x)&&x.in&&x.out&&x.out>x.in).sort((a,b)=>a.in.localeCompare(b.in));
   for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
    const a=l[i],b=l[j];if(b.in>=a.out)break;
    r.push({c,a,b,from:b.in,to:a.out<b.out?a.out:b.out});
@@ -389,7 +414,7 @@ function conflicts(){
  });
  return r.sort((p,q)=>p.from.localeCompare(q.from));
 }
-const pLine=(x,bad)=>`<div class="it" style="border-left:5px solid ${bad?"var(--warn)":esc(cot(x.cot).color)}" onclick="fBk('${x.id}')"><div class="r"><b>${bad?"⚠️ ":""}${fd(x.in)} → ${fd(x.out)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div class="meta">${days(x.in,x.out)} ღამე · ${esc(x.name||"უსახელო")}${x.phone?" · 📞 "+esc(x.phone):""}</div></div>`;
+const pLine=(x,bad)=>`<div class="it" style="border-left:5px solid ${bad?"var(--warn)":esc(cot(bc(x)[0]).color)}" onclick="fBk('${x.id}')"><div class="r"><b>${bad?"⚠️ ":""}${fd(x.in)} → ${fd(x.out)}</b><span class="st ${esc(x.status)}">${ST[x.status]||""}</span></div><div class="meta">${bc(x).length>1?esc(cNames(x))+" · ":""}${days(x.in,x.out)} ღამე · ${esc(x.name||"უსახელო")}${x.phone?" · 📞 "+esc(x.phone):""}</div></div>`;
 function tPr(){
  const all=S.pf==="all",A=conflicts(),CF=all?A:A.filter(x=>x.to>=today),bad=new Set();
  A.forEach(x=>{bad.add(x.a.id);bad.add(x.b.id)});
@@ -398,7 +423,7 @@ function tPr(){
   ?`<h3 class="over">⚠️ გადაფარვები (${CF.length})</h3>`+CF.map(x=>`<div class="box" style="border:2px solid var(--warn);margin-bottom:12px"><b>${esc(x.c.name)}</b><div class="over">გადაფარვა: ${fd(x.from)} → ${fd(x.to)} · ${days(x.from,x.to)} ღამე</div><div style="height:8px"></div>${pLine(x.a,1)}${pLine(x.b,1)}</div>`).join("")
   :`<div class="msg ok">✅ გადაფარვა არ არის</div>`;
  const blk=S.cots.map(c=>{
-  const l=S.bk.filter(x=>x.cot===c.id&&active(x)&&x.in&&x.out&&(all||x.out>=today)).sort((a,b)=>a.in.localeCompare(b.in));
+  const l=S.bk.filter(x=>hasC(x,c.id)&&active(x)&&x.in&&x.out&&(all||x.out>=today)).sort((a,b)=>a.in.localeCompare(b.in));
   return`<h3 style="margin-top:22px">${esc(c.icon)} ${esc(c.name)} <span class="meta">(${l.length})</span></h3>`+(l.map(x=>pLine(x,bad.has(x.id))).join("")||'<p class="meta">დაკავებული პერიოდი არ არის</p>');
  }).join("");
  return head+cfH+`<h2 style="margin-top:26px">📆 დაკავებული პერიოდები</h2><p class="meta">გაუქმებული ჯავშნები აქ არ ჩანს. დააჭირე ჯავშანს რედაქტირებისთვის.</p>`+blk;
