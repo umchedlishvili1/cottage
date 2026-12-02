@@ -102,6 +102,10 @@ label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-
 .cal .d.m{border-color:var(--wood);box-shadow:inset 0 0 0 1px var(--wood)}
 .cal .d.t{outline:2px solid var(--green)}
 .cal{max-width:640px}
+.pic{position:relative}
+.pe{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2}
+.pe .btn,.pe button{margin:0;display:inline-block;width:auto;min-height:44px;background:#000b;color:#fff!important;border:0;font:inherit;font-size:14px;font-weight:600;padding:10px 14px;border-radius:10px;cursor:pointer}
+.abar{margin-bottom:14px}
 .fl{display:block;margin-bottom:10px;font-size:14px;color:var(--mut)}
 .cpick{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .cpick button{flex:1 1 auto;min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
@@ -135,11 +139,11 @@ label:has(input[type=checkbox]){display:flex;flex-direction:row-reverse;justify-
   <div class="cta" id="hb"></div>
 </header>
 <div class="wrap">
-<section><h2>ჩვენი კოტეჯები</h2><div class="grid" id="cards"></div></section>
-<section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div class="gal" id="gal"></div></section>
+<div id="abar"></div><section><h2>ჩვენი კოტეჯები</h2><div class="grid" id="cards"></div></section>
+<section id="galS" class="hide"><h2>ფოტო და ვიდეო</h2><div id="galA"></div><div class="gal" id="gal"></div></section>
 <section><h2>დაჯავშნა და კონტაქტი</h2><div class="box" id="ct" style="text-align:center"></div></section>
 </div>
-<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 7</span></footer><div class="pbar" id="pbar"></div>
+<footer><b>Pao's Cottage in Racha</b><br><a href="#admin">ადმინისტრატორი</a><br><span style="font-size:11px;opacity:.6">ვერსია 8</span></footer><div class="pbar" id="pbar"></div>
 </div>
 <div id="adm" class="hide"><div class="wrap">
 <div id="login" class="box" style="max-width:380px;margin:70px auto">
@@ -205,19 +209,26 @@ function mediaEl(m){
  const y=/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/.exec(m.url||"");
  return y?`<iframe src="https://www.youtube.com/embed/${y[1]}" allowfullscreen loading="lazy"></iframe>`:`<video controls preload="metadata" src="${esc(m.url)}"></video>`;
 }
+const picBg=c=>{const cv=S.md.find(m=>m.type==="cover"&&m.cot===c.id),im=cv?cv.data:IMG[c.id];return im?`url(${im}) center/cover`:esc(c.color)};
+const peCtl=id=>`<div class="pe"><label class="btn">📷 შეცვლა<input type="file" accept="image/*" hidden onchange="setCover('${id}',this.files[0]);this.value=''"></label>${S.md.some(m=>m.type==="cover"&&m.cot===id)?`<button type="button" onclick="resetCover('${id}')">↩️</button>`:""}</div>`;
+async function setCover(id,f){if(!f)return;try{const d=await shrink(f);if(d.length>900000){alert("ძალიან დიდია: "+f.name);return}await S.db.doc("media/cover_"+id).set({id:"cover_"+id,type:"cover",cot:id,data:d,ts:Date.now()})}catch(e){alert("შეცდომა: "+(e.code||e.message))}}
+const resetCover=id=>confirm("დავაბრუნო საწყისი სურათი?")&&S.db.doc("media/cover_"+id).delete();
 function renderPublic(){
  const n=num(),s=site(),wa=`https://wa.me/${n}`,vb=`viber://chat?number=%2B${n}`;
  const btns=`<a class="btn wa" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="btn vb" href="${vb}">📱 Viber</a><a class="btn wd" href="tel:+${n}">📞 დარეკვა</a>`;
  $("#hb").innerHTML=btns;$("#pbar").innerHTML=btns;
  $("#ct").innerHTML=`<p>დაჯავშნისთვის ან კითხვებისთვის მოგვწერე ერთი დაჭერით:</p><div class="cta">${btns}</div><p class="meta" style="margin-top:18px">📞 ${esc(s.phone)}${s.phones?" · "+esc(s.phones):""}<br>✉️ <a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p>`;
- $("#cards").innerHTML=S.cots.map(c=>`<div class="card"><div class="pic" style="background:${IMG[c.id]?`url(${IMG[c.id]}) center/cover`:esc(c.color)};height:190px"></div><div class="cb">
+ $("#cards").innerHTML=S.cots.map(c=>`<div class="card"><div class="pic" style="background:${picBg(c)};height:190px">${S.ok?peCtl(c.id):""}</div><div class="cb">
  <h3>${esc(c.name)}</h3>${+c.minN>1?`<div class="meta">მინიმალური ვადა: ${esc(c.minN)} ღამე</div>`:""}
  <div class="tags"><span>🛏 ${esc(c.beds)} საძინებელი</span><span>👥 ${esc(c.cap)} სტუმრამდე</span></div>
  <p>${esc(c.desc)}</p>
  <div class="tags">${String(c.am).split(",").map(a=>a.trim()).filter(Boolean).map(a=>`<span>${esc(a)}</span>`).join("")}</div>
  <a class="btn sm wa" href="${wa}?text=${encodeURIComponent("გამარჯობა, მაინტერესებს: "+c.name)}" target="_blank" rel="noopener">დაჯავშნა WhatsApp-ით</a></div></div>`).join("");
- const md=[...S.md].sort((a,b)=>a.ts-b.ts);
- $("#galS").classList.toggle("hide",!md.length);$("#gal").innerHTML=md.map(m=>`<div class="g">${mediaEl(m)}</div>`).join("");
+ const md=[...S.md].filter(m=>m.type!=="cover").sort((a,b)=>a.ts-b.ts);
+ $("#abar").innerHTML=S.ok?`<div class="msg ok abar">✏️ ადმინის რეჟიმი: სურათებზე ჩანს შეცვლის ღილაკები. <a href="#admin">← პანელში დაბრუნება</a></div>`:"";
+ $("#galS").classList.toggle("hide",!md.length&&!S.ok);
+ $("#galA").innerHTML=S.ok?`<label class="btn sm" style="display:inline-block;margin:0 0 12px">➕ ფოტოს დამატება<input type="file" accept="image/*" multiple hidden onchange="upImgs(this.files);this.value=''"></label>`:"";
+ $("#gal").innerHTML=md.map(m=>`<div class="g">${mediaEl(m)}${S.ok?`<button class="btn sm red" onclick="delMd('${m.id}')">წაშლა</button>`:""}</div>`).join("");
 }
 /* ---------- forms ---------- */
 function closeF(){$("#modal").classList.add("hide");$("#modal").innerHTML="";document.body.style.overflow=""}
@@ -360,7 +371,7 @@ async function saveCf(){
 
 function tCt(){const s=site();return`<div class="box"><h3>საკონტაქტო (საიტზე ჩანს)</h3><p>📞 ${esc(s.phone)}<br>სხვა: ${esc(s.phones)}<br>✉️ ${esc(s.email)}</p><button class="btn" onclick="fSite()">შეცვლა</button></div>`}
 function tMd(){
- return`<div class="box"><h3>სურათები</h3><input type="file" accept="image/*" multiple onchange="upImgs(this.files);this.value=''"><p class="meta">სურათი ავტომატურად იპატარავდება.</p><h3>ვიდეო (YouTube ან mp4 ბმული)</h3><input id="mv" placeholder="https://..."><div style="height:8px"></div><button class="btn sm" onclick="addVid()">დამატება</button><div id="mmsg"></div></div><div class="gal">${[...S.md].sort((a,b)=>a.ts-b.ts).map(m=>`<div class="g">${mediaEl(m)}<button class="btn sm red" onclick="delMd('${m.id}')">წაშლა</button></div>`).join("")}</div>`;
+ return`<div class="box"><h3>სურათები</h3><input type="file" accept="image/*" multiple onchange="upImgs(this.files);this.value=''"><p class="meta">სურათი ავტომატურად იპატარავდება.</p><h3>ვიდეო (YouTube ან mp4 ბმული)</h3><input id="mv" placeholder="https://..."><div style="height:8px"></div><button class="btn sm" onclick="addVid()">დამატება</button><div id="mmsg"></div></div><h3 style="margin-top:20px">კოტეჯების მთავარი სურათები</h3>${S.cots.map(c=>`<div class="box" style="margin-bottom:12px"><b>${esc(c.icon)} ${esc(c.name)}</b><div class="pic" style="background:${picBg(c)};height:140px;margin:8px 0;border-radius:10px">${peCtl(c.id)}</div></div>`).join("")}<h3>გალერეა</h3><div class="gal">${[...S.md].filter(m=>m.type!=="cover").sort((a,b)=>a.ts-b.ts).map(m=>`<div class="g">${mediaEl(m)}<button class="btn sm red" onclick="delMd('${m.id}')">წაშლა</button></div>`).join("")}</div>`;
 }
 const shrink=f=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.72))};i.src=URL.createObjectURL(f)});
 async function upImgs(fl){for(const f of fl){const d=await shrink(f);if(d.length>900000){alert("ძალიან დიდია: "+f.name);continue}const id=nid("m");await S.db.doc("media/"+id).set({id,type:"img",data:d,ts:Date.now()})}}
@@ -552,7 +563,7 @@ renderPublic();route();
  const chk=async u=>{
   un.forEach(f=>f());un=[];S.ok=false;S.d.admin=null;
   if(u){try{const a=await S.db.doc("admins/"+u.uid).get();S.d.admin=a.exists?"ok":"no";if(a.exists){S.ok=true;sub("bookings","bk");sub("expenses","ex");sub("tasks","tk");sub("admins","adm")}}catch(e){S.d.admin=e.code||"error"}}
-  renderDiag();route();
+  renderDiag();route();renderPublic();
  };S.au.onAuthStateChanged(chk);window.chkAuth=()=>chk(S.au.currentUser);
 })();
 
